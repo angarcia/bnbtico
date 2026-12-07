@@ -1,11 +1,11 @@
-// «¿Qué es 3bstays?» (trozo diferido que-es-3bstays-*).
+// «¿Qué es 3btico?» (trozo diferido que-es-3btico-*).
 // Catálogo de textos (estructura por áreas, paso 3, decisión del 2026-11-23): un export por mensaje, importado como espacio
 // de nombres (`import * as X_COPY`). Mensajes completos; los datos, como parámetros con nombre. Donde la frase lleva un
 // enlace o una imagen en medio, la función recibe esas piezas y devuelve la frase entera en trozos.
 
 export const loading = "Cargando…";
-export const home = "3bstays, inicio";
-export const logo = "3bstays";
+export const home = "3btico, inicio";
+export const logo = "3btico";
 export const guestTitle = "¿Busca alojamiento en Costa Rica?";
 export const guestLine = <T,>({ link, logo }: { link: T; logo: T }) => ["Encuentre ", link, " su alojamiento ", logo] as const;
 export const guestLink = "aquí";

@@ -55,7 +55,7 @@ async function fresh(page: Page, path: string) {
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
-        const req = indexedDB.deleteDatabase("3bstays");
+        const req = indexedDB.deleteDatabase("3btico");
         req.onsuccess = req.onerror = req.onblocked = () => resolve();
       }),
   );
@@ -284,7 +284,7 @@ test.describe("Cuenta", () => {
     await page.evaluate(() => {
       const remove = Storage.prototype.removeItem;
       Storage.prototype.removeItem = function (this: Storage, key: string) {
-        if (key === "3bstays-auth") throw new Error("storage");
+        if (key === "3btico-auth") throw new Error("storage");
         return remove.call(this, key);
       };
     });
@@ -292,7 +292,7 @@ test.describe("Cuenta", () => {
     await expect(page.locator('.note[role="alert"]')).toHaveText("No pudimos cerrar la sesión. Intente de nuevo.");
     await expect(page.getByRole("button", { name: "Cerrar sesión" })).toBeEnabled();
     await expect(page.getByRole("heading", { level: 1, name: "Cuenta" })).toBeFocused();
-    expect(await page.evaluate(() => localStorage.getItem("3bstays-auth"))).not.toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem("3btico-auth"))).not.toBeNull();
   });
 
   test("Flujo 5: Cuenta: la línea de identidad bajo WhatsApp verificado", async ({ page }) => {
@@ -358,7 +358,7 @@ test.describe("Cuenta", () => {
 
     await signOut(page);
     await expect(page.getByRole("heading", { name: "¿Busca alojamiento en Costa Rica?" })).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem("3bstays-auth"))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem("3btico-auth"))).toBeNull();
   });
 });
 

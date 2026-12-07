@@ -8,7 +8,7 @@ export const verified = ({ name, verified }: { name: string; verified: boolean }
 export const returnHere = "Después de verificar vuelve adonde estaba.";
 export const returnTo = <T,>({ title }: { title: T }) => ["Después de verificar vuelve a ", title, " con su consulta tal como la dejó."] as const;
 export const theHouse = "la casa";
-export const titleNew = "Es su primera vez en 3bstays";
+export const titleNew = "Es su primera vez en 3btico";
 export const titleContact = ({ owner }: { owner: string | null }) => `Un paso y le escribe a ${owner ?? "el anfitrión"}`;
 export const titlePublish = "Para subir las fotos, verifique su WhatsApp";
 export const titleSignIn = "Entre con su WhatsApp";
@@ -28,7 +28,7 @@ export const submit = ({ busy }: { busy: boolean }) => (busy ? "Un momento…" :
 export const changeNumber = "Cambiar número";
 export const noAccess = "No tengo acceso a mi WhatsApp";
 export const privacy = "Su número solo se comparte con el anfitrión cuando usted toca «Contactar por WhatsApp». Explorar y guardar favoritos no necesita cuenta.";
-export const terms = "Al continuar acepta los Términos. 3bstays nunca le pedirá pagos.";
+export const terms = "Al continuar acepta los Términos. 3btico nunca le pedirá pagos.";
 export const phoneHintOther = "Escriba el número completo con «+» y el código de su país.";
 export const phoneHintCr = "¿Su número no es de Costa Rica? Toque +506 para elegir su país.";
 export const phoneHintNoCode = "Escriba su número sin el código de país.";

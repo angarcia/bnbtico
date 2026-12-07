@@ -1,5 +1,7 @@
 # Logos y marca · 3bstays
 
+> **Pendiente para 3btico (2026-12-06):** Ana autoriza preparar el cambio de marca y dominio, dejando los logos pendientes. Esta biblioteca y los PNG de la app todavía contienen el nombre anterior. No se elige ni se regenera un logotipo nuevo como parte de esta preparación. El símbolo B y los colores se conservan. Estado: [guion de 3btico](../../.scratch/dominio-3btico/guion.md).
+
 La identidad visual vigente es **3bstays**, aprobada el 10 noviembre 2026.
 
 | Necesidad | Archivo |

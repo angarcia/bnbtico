@@ -6,11 +6,11 @@ import { MONTHLY_FEE_CRC } from "../../domain/offer";
 import { useListingsCount } from "../comun/own-listings-query";
 import { PublishPromoButton, useOffer } from "../comun/publish-promo";
 import { authApi, useSession } from "../comun/session";
-import "./que-es-3bstays.css";
+import "./que-es-3btico.css";
 import { Card } from "../../shared/ui/card";
 import * as ABOUT_COPY from "./copy/about";
 
-export function QueEs3bstaysScreen() {
+export function QueEs3bticoScreen() {
   const { status } = useSession();
   const desktop = useDesktop();
   const { count, fetching } = useListingsCount();
@@ -31,7 +31,7 @@ function AboutContent({ desktop }: { desktop: boolean }) {
   }, []);
 
   return (
-    <div className="about-3bstays">
+    <div className="about-3btico">
       <div className="about-top">
         {!desktop && (
           <header role="banner" className="about-brand">

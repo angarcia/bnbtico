@@ -1,4 +1,4 @@
-// Contacto con 3bstays: solo WhatsApp, un número por rol (variables VITE_WA_OWNERS y VITE_WA_GUESTS del build).
+// Contacto con 3btico: solo WhatsApp, un número por rol (variables VITE_WA_OWNERS y VITE_WA_GUESTS del build).
 import { waUrl } from "../../domain/whatsapp";
 import { SUPPORT_NUMBERS } from "../comun/support-numbers";
 import * as ACCOUNT_COPY from "./copy/account";

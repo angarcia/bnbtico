@@ -13,6 +13,6 @@ export const noneForHouse = "Todavía no hay consultas de esta casa.";
 export const foot = "La conversación está en su WhatsApp.";
 export const untitled = "Casa sin título";
 export const isNew = "Nueva";
-export const bySupport = "Creada por 3bstays";
+export const bySupport = "Creada por 3btico";
 export const openWhatsapp = "Abrir WhatsApp";
 export const empty = "Cuando alguien le escriba por WhatsApp desde la ficha de su casa, aparecerá aquí.";

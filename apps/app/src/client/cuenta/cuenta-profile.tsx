@@ -76,7 +76,7 @@ export function MyAccount({ editing, tab = false }: { editing: boolean; tab?: bo
       setLogoutError(err.kind === "unknown" ? ACCOUNT_COPY.logoutFailed : err.message);
       return setLeaving(false);
     }
-    await navigate({ to: isDesktop() ? "/explorar" : "/que-es-3bstays", replace: true });
+    await navigate({ to: isDesktop() ? "/explorar" : "/que-es-3btico", replace: true });
   }
 
   // La flecha vuelve adonde estaba; abierta directamente, a Mis casas con casas o a Explorar.

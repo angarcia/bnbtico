@@ -118,7 +118,7 @@ function useMyHouses(userId: string) {
   const billing = useBilling(userId);
   const notice = list ? noticeFor(list, billing && { today: billing.today, houses: billing.all.map((x) => ({ listingId: x.house.listingId, sub: x.sub })) }) : null;
   const view = list ? casasView(list.length) : null;
-  // Una casa pausada o bloqueada por 3bstays no cuenta como activa: no se ve en Explorar.
+  // Una casa pausada o bloqueada por 3btico no cuenta como activa: no se ve en Explorar.
   const count = (s: Listing["status"]) => list?.filter((l) => l.status === s && !l.adminHold).length ?? 0;
   // Casillas a 0 fuera: no llaman la atención sobre nada (revisión UX N1).
   // El borrador también cuenta y lleva a él (A3).

@@ -1,5 +1,7 @@
 # Plan de implementación · 3bstays v1
 
+> **Cambio de marca y dominio (2026-12-06):** el destino aprobado es 3btico.com, con pruebas.3btico.com, workers `3btico-*` y marca 3btico. Preparación y estado del corte: [guion vigente](../.scratch/dominio-3btico/guion.md). Las referencias fechadas a 3bstays describen el estado anterior. El diseño, los colores y las reglas del producto se conservan; el logo con texto nuevo está pendiente de selección.
+
 Acordado el 2026-10-15. Este documento manda sobre `roadmap.md` (histórico) en todo lo que se contradigan.
 
 ## Qué es la v1

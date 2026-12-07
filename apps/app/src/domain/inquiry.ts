@@ -92,7 +92,7 @@ export function composeInquiryMessage(title: string, f: InquiryFields): string {
   const nights = !dates && f.nights && f.nights > 0 ? Math.floor(f.nights) : 0;
   const stayText = dates ? ` ${dates}` : nights > 0 ? ` para ${nights} noche${nights === 1 ? "" : "s"}` : "";
   const peopleText = n > 0 ? `${nights > 0 ? " y" : " para"} ${n} persona${n === 1 ? "" : "s"}` : "";
-  return `Hola, vi ${title} en 3bstays y me interesa. ¿Está disponible${stayText}${peopleText}? Gracias.`;
+  return `Hola, vi ${title} en 3btico y me interesa. ¿Está disponible${stayText}${peopleText}? Gracias.`;
 }
 
 export type InquiryField = "arrival" | "departure" | "people" | "message";
@@ -173,7 +173,7 @@ export { firstName, initials } from "./person";
 export const CONTACT_DRAFT_TTL_MS = 30 * 60_000;
 export { contactDraftKey } from "./contact-return";
 
-/** Sin fechas: son las de la pestaña (`3bstays-fechas`, `shared/stay-dates.ts`), las mismas de Explorar, el calendario de la
+/** Sin fechas: son las de la pestaña (`3btico-fechas`, `shared/stay-dates.ts`), las mismas de Explorar, el calendario de la
  *  ficha y la hoja (ronda de Ana 2 nov, ticket 08). Un borrador guardado antes con fechas vuelve sin ellas. */
 interface StoredContactDraft {
   people: number | null;

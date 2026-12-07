@@ -17,7 +17,7 @@ describe("eliminar casa", () => {
     expect(canDelete({ status, reviewedAt })).toBe(ok);
   });
 
-  it("bloqueada no; pausada por 3bstays sí; cada negativa con su mensaje", () => {
+  it("bloqueada no; pausada por 3btico sí; cada negativa con su mensaje", () => {
     const at = "2026-10-20T10:00:00Z";
     expect(deleteRefusal({ status: "active", reviewedAt: at, adminHold: { kind: "blocked", reason: "x" } })).toBe(M.blocked);
     expect(canDelete({ status: "active", reviewedAt: at, adminHold: { kind: "paused", reason: "x" } })).toBe(true);

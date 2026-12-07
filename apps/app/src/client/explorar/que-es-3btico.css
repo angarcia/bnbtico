@@ -1,7 +1,7 @@
-/* «¿Qué es 3bstays?»: llega con el trozo de su pantalla. En capas como las demás áreas (styles/global.css): fuera de capa
+/* «¿Qué es 3btico?»: llega con el trozo de su pantalla. En capas como las demás áreas (styles/global.css): fuera de capa
    ganaría a todo el CSS global sin mirar la especificidad. */
 @layer areas {
-  .about-3bstays {
+  .about-3btico {
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -14,7 +14,7 @@
   }
 
   @media (max-width: 899px) {
-    .view:has(> .about-3bstays) {
+    .view:has(> .about-3btico) {
       padding-inline: var(--gutter-tight);
     }
   }
@@ -112,7 +112,7 @@
   }
 
   @media (max-height: 700px) {
-    .about-3bstays { gap: 8px; }
+    .about-3btico { gap: 8px; }
     .about-guest, .about-price { padding: 10px 12px; }
     .about-brand img { height: 36px; }
     .about-guest h1, .about-owner h2 { font-size: 21px; }
@@ -125,7 +125,7 @@
 
 @layer escritorio {
   @media (min-width: 1024px) {
-    .desktop-app .about-3bstays {
+    .desktop-app .about-3btico {
       display: grid;
       align-content: start;
       grid-template-columns: repeat(2, minmax(0, 1fr));

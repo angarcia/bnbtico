@@ -13,7 +13,7 @@ function setup(over: Partial<Env> = {}) {
     new Response(new URL(input instanceof Request ? input.url : input).pathname === "/portada" ? "portada" : SHELL, { headers: { "content-type": "text/html" } }));
   const app = createApp({ listings: () => fakeHarness().anon, cache: () => null, purgeFetch: fetch });
   const env: Env = { ENVIRONMENT: "pruebas", SUPABASE_URL: "http://supabase.test", SUPABASE_ANON_KEY: "anon", ASSETS: { fetch: assets }, ...over };
-  return { assets, request: (path: string) => app.request(`https://3bstays.test${path}`, undefined, env) };
+  return { assets, request: (path: string) => app.request(`https://3btico.test${path}`, undefined, env) };
 }
 
 describe("/_componentes", () => {
@@ -37,7 +37,7 @@ describe("/_componentes", () => {
   });
 
   it("el service worker lo manda siempre a la red (nunca el shell de su caché)", () => {
-    const nav = { method: "GET", mode: "navigate", url: "https://3bstays.test/_componentes" };
-    expect(strategyFor(nav, "https://3bstays.test", new Set())).toBe("network");
+    const nav = { method: "GET", mode: "navigate", url: "https://3btico.test/_componentes" };
+    expect(strategyFor(nav, "https://3btico.test", new Set())).toBe("network");
   });
 });

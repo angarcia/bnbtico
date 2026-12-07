@@ -10,7 +10,7 @@
    - escritorio: lo de 1024 px o más de cada archivo; gana a lo del teléfono como antes ganaba 13-escritorio.css por ir
      el último.
    - encima: el aviso de girar el teléfono, que tapa todo.
-   El CSS de Leaflet y el de «¿Qué es 3bstays?» se cargan con su trozo y quedan fuera de las capas: fuera de capa gana a
+   El CSS de Leaflet y el de «¿Qué es 3btico?» se cargan con su trozo y quedan fuera de las capas: fuera de capa gana a
    cualquier capa, por eso los ajustes de Leaflet de estos archivos apuntan a selectores que Leaflet no toca. */
 @layer tokens, base, componentes, areas, sin-movimiento, escritorio, encima;
 

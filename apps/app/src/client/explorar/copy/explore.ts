@@ -17,6 +17,6 @@ export const noListingsText = "Las primeras casas del Caribe sur están en camin
 export const usdNote = ({ rate, day }: { rate: string; day: string }) =>
   `Dólares solo para orientarle: ≈ ${rate} por US$1 (tipo de referencia del ${day}). Los anfitriones fijan sus precios en colones.`;
 export const helpText = "¿No encuentra lo que busca? Cuéntenos qué necesita por WhatsApp y le ayudamos a encontrar casa.";
-export const helpButton = "Escribir a 3bstays por WhatsApp";
+export const helpButton = "Escribir a 3btico por WhatsApp";
 export const noResultsTitle = "No hay casas con esos filtros";
 export const clearFilters = "Quitar filtros";

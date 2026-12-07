@@ -54,10 +54,10 @@ const persistedCache = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<string>((resolve, reject) => {
-        const req = indexedDB.open("3bstays");
+        const req = indexedDB.open("3btico");
         req.onerror = () => reject(req.error);
         req.onsuccess = () => {
-          const get = req.result.transaction("query-cache").objectStore("query-cache").get("3bstays-query");
+          const get = req.result.transaction("query-cache").objectStore("query-cache").get("3btico-query");
           get.onsuccess = () => resolve(String(get.result ?? ""));
           get.onerror = () => reject(get.error);
         };
@@ -292,7 +292,7 @@ test("el propietario entra y la barra no salta; al volver a abrir, cinco desde e
   await nav(page).getByRole("link", { name: "Mi casa" }).click();
   // Una sola casa: su gestión (historia 01 de la revisión 2026-11-17).
   await expect(page.getByRole("heading", { level: 1, name: "Casa Cahuita" })).toBeVisible();
-  await page.goto("/que-es-3bstays");
+  await page.goto("/que-es-3btico");
   await expect(page).toHaveURL(/\/explorar$/);
 });
 
@@ -386,7 +386,7 @@ test("sin barra superior con el logo en ninguna pestaña; Favoritos lleva «₡ 
   const checkFavorites = async () => {
     await expect(page.getByTestId("favorites-count")).toBeVisible();
     await expect(banner).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "3bstays, inicio" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "3btico, inicio" })).toHaveCount(0);
     const currency = page.getByRole("group", { name: "Moneda de los precios" });
     await expect(currency).toBeVisible();
     for (const b of await currency.getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -395,7 +395,7 @@ test("sin barra superior con el logo en ninguna pestaña; Favoritos lleva «₡ 
   await expect(page.locator(".explore-top").getByRole("link", { name: "Cuenta" })).toHaveCount(0);
   await expect(banner).toHaveCount(0);
   const publicId = (await page.locator("a.listing-card").first().getAttribute("href"))!.split("/").pop();
-  await page.evaluate((id) => localStorage.setItem("3bstays-favoritos", JSON.stringify([{ publicId: id, savedAt: new Date().toISOString() }])), publicId);
+  await page.evaluate((id) => localStorage.setItem("3btico-favoritos", JSON.stringify([{ publicId: id, savedAt: new Date().toISOString() }])), publicId);
   await page.goto("/favoritos");
   await checkFavorites();
   for (const path of ["/propietario/casas", "/propietario/calendario", "/propietario/actividad", "/cuenta"]) {
@@ -550,7 +550,7 @@ test.describe("«Atrás» y las pestañas", () => {
   test("Favoritos vacío → «Explorar casas» cambia de pestaña sin dejar rastro; Favoritos ya no lleva el logo arriba", async ({ page }) => {
     await page.goto("/favoritos");
     // Sin barra superior con el logo, como las demás pestañas (2026-11-03).
-    await expect(page.getByRole("link", { name: "3bstays, inicio" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "3btico, inicio" })).toHaveCount(0);
     await page.getByRole("link", { name: "Explorar casas" }).click();
     await expect(page).toHaveURL(/\/explorar/);
     await page.goBack();
@@ -616,7 +616,7 @@ test.describe("en un teléfono de 375 px", () => {
       await expect(page.locator("a.listing-card").first()).toBeVisible();
       await page.evaluate(() => {
         const id = document.querySelector("a.listing-card")!.getAttribute("href")!.split("/").pop();
-        localStorage.setItem("3bstays-favoritos", JSON.stringify([{ publicId: id, savedAt: new Date().toISOString() }]));
+        localStorage.setItem("3btico-favoritos", JSON.stringify([{ publicId: id, savedAt: new Date().toISOString() }]));
       });
     };
     await page.goto("/explorar");

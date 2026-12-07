@@ -6,7 +6,7 @@ import type { Listing } from "../../../domain/listing";
 import { ownListingsQuery } from "../owner";
 import { calendarQuery } from "./calendar-days";
 
-const LAST_HOUSE = "3bstays-calendario-casa";
+const LAST_HOUSE = "3btico-calendario-casa";
 
 /** Casas con calendario (revisión UX A5): todo lo enviado alguna vez (en revisión, con cambios pedidos, activa, pausada) y
  *  las ya publicadas que se están editando. Fuera: los borradores nunca enviados y las rechazadas. */

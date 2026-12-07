@@ -122,7 +122,7 @@ function FieldRow({ listing: l, field, userId, editLink }: { listing: Listing; f
       )}
     </>
   );
-  // Bloqueada por 3bstays: se lee, no se toca.
+  // Bloqueada por 3btico: se lee, no se toca.
   const row = readOnly || editLink ? (
     <ListRow aria-disabled={readOnly || undefined}>
       {content}

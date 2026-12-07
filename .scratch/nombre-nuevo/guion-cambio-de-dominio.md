@@ -1,5 +1,7 @@
 # Guion del cambio de dominio a 3bstays.com (2026-11-11)
 
+> Histórico del cambio de noviembre. Para pasar de 3bstays a 3btico use [el guion del 2026-12-06](../dominio-3btico/guion.md), que conserva la secuencia y adapta migraciones, Access y relevo de crons. No repita las migraciones antiguas.
+
 Status: ready-for-human: A, B, C1–C3 y D hechos el 2026-11-11; quedan C7 (limpieza) y C8 (alternativas)
 
 **Qué cambia en el código** (rama `marca-3bstays`):

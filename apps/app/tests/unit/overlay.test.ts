@@ -164,7 +164,7 @@ describe("Atrás (D9)", () => {
       const length = await page.evaluate(() => history.length);
       await page.keyboard.press("Escape");
       await closedTo(page, "escape");
-      await expect.poll(() => page.evaluate(() => (history.state as Record<string, unknown> | null)?.["3bstaysCapa"] ?? 0)).toBe(0);
+      await expect.poll(() => page.evaluate(() => (history.state as Record<string, unknown> | null)?.["3bticoCapa"] ?? 0)).toBe(0);
       expect(await page.evaluate(() => history.length)).toBe(length);
     });
   });
@@ -186,7 +186,7 @@ describe("Atrás (D9)", () => {
   it("en escritorio, la ventana no añade entradas: Atrás no la cierra", async () => {
     await bench(async (page) => {
       await expect(sheet(page)).toHaveClass(/dialog-normal/);
-      expect(await page.evaluate(() => (history.state as Record<string, unknown> | null)?.["3bstaysCapa"] ?? 0)).toBe(0);
+      expect(await page.evaluate(() => (history.state as Record<string, unknown> | null)?.["3bticoCapa"] ?? 0)).toBe(0);
       await page.keyboard.press("Escape");
       await closedTo(page, "escape");
     }, { viewport: DESKTOP, kind: "dialog" });

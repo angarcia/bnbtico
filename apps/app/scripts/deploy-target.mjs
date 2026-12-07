@@ -2,9 +2,9 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
 const targets = new Map([
-  ["production", { name: "3bstays-production", routes: [{ pattern: "3bstays.com", custom_domain: true }], workers_dev: false, preview_urls: false }], // triggers: los fija «schedule» (Airbnb)
-  ["pruebas", { name: "3bstays-pruebas", routes: [{ pattern: "pruebas.3bstays.com", custom_domain: true }], workers_dev: true, preview_urls: true }], // triggers: los fija «schedule» (Airbnb)
-  ["refactor", { name: "3bstays-refactor", routes: [{ pattern: "refactor.3bstays.com", custom_domain: true }], workers_dev: false, preview_urls: false, triggers: { crons: [] } }],
+  ["production", { name: "3btico-production", routes: [{ pattern: "3btico.com", custom_domain: true }], workers_dev: false, preview_urls: false }], // triggers: los fija «schedule» (Airbnb)
+  ["pruebas", { name: "3btico-pruebas", routes: [{ pattern: "pruebas.3btico.com", custom_domain: true }], workers_dev: true, preview_urls: true }], // triggers: los fija «schedule» (Airbnb)
+  ["refactor", { name: "3btico-refactor", routes: [{ pattern: "refactor.3btico.com", custom_domain: true }], workers_dev: false, preview_urls: false, triggers: { crons: [] } }],
 ]);
 const branches = new Map([
   ["main", "production"],

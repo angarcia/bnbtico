@@ -153,7 +153,7 @@ export interface NavTab {
   countTestId?: string;
   /** Nombre accesible si no basta la etiqueta («Consultas, 2 nuevas»). */
   ariaLabel?: string;
-  /** «Qué es 3bstays» sin sesión: el logo en vez del texto (que queda para lectores). */
+  /** «Qué es 3btico» sin sesión: el logo en vez del texto (que queda para lectores). */
   wordmark?: boolean;
 }
 

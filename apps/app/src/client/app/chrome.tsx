@@ -68,7 +68,7 @@ export function TabsFrame({ children, ownerHouseDetail = false, publishing = fal
   const desktop = useDesktop();
   const desktopSignIn = desktop && status === "signed-out";
   const defaultTabs = tabsFor({ session: status !== "signed-out", isAdmin: adminZone, listingsCount: count, desktop });
-  const tabs = desktop ? defaultTabs.filter(({ to }) => to !== "/que-es-3bstays") : defaultTabs;
+  const tabs = desktop ? defaultTabs.filter(({ to }) => to !== "/que-es-3btico") : defaultTabs;
   const brandOpensAbout = status === "signed-out";
   const pending = useReviewCount(tabs.some((t) => t.badge === "review"));
   const fresh = useNewInquiries(tabs.some((t) => t.badge === "inquiries"));
@@ -79,7 +79,7 @@ export function TabsFrame({ children, ownerHouseDetail = false, publishing = fal
   const shownTabs: (NavTab & { exact: boolean })[] = tabs.flatMap(({ to, label, icon, exact, badge }) => {
     if ((desktopSignIn && to === "/cuenta") || (desktopInquiries && badge === "inquiries")) return [];
     const n = badge === "review" ? pending : badge === "inquiries" ? fresh : 0;
-    return [{ to, label, icon, exact, count: n, countTestId: badge === "inquiries" ? "inquiries-badge" : undefined, ariaLabel: badge === "inquiries" && n > 0 ? `${label}, ${n} ${n === 1 ? "nueva" : "nuevas"}` : undefined, wordmark: to === "/que-es-3bstays" }];
+    return [{ to, label, icon, exact, count: n, countTestId: badge === "inquiries" ? "inquiries-badge" : undefined, ariaLabel: badge === "inquiries" && n > 0 ? `${label}, ${n} ${n === 1 ? "nueva" : "nuevas"}` : undefined, wordmark: to === "/que-es-3btico" }];
   });
   const navigation = (
     <NavBar
@@ -89,7 +89,7 @@ export function TabsFrame({ children, ownerHouseDetail = false, publishing = fal
       brand={desktop ? (
         <Link
           className="desktop-brand"
-          to={brandOpensAbout ? "/que-es-3bstays" : "/explorar"}
+          to={brandOpensAbout ? "/que-es-3btico" : "/explorar"}
           aria-label={CHROME_COPY.brand({ about: brandOpensAbout })}
           activeOptions={{ exact: true, includeSearch: false }}
           activeProps={brandOpensAbout ? { "aria-current": "page" } : {}}

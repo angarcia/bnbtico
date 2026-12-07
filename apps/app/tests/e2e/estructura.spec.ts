@@ -56,7 +56,7 @@ test("el mismo error de carga en Explorar y en Favoritos: rojo, role=alert y «R
   await expect(page.getByRole("alert").filter({ hasText: LOAD_ERROR })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Casa Cocles" })).toBeVisible();
 
-  await page.evaluate((id) => localStorage.setItem("3bstays-favoritos", JSON.stringify([{ publicId: id, savedAt: new Date().toISOString() }])), cocles.publicId);
+  await page.evaluate((id) => localStorage.setItem("3btico-favoritos", JSON.stringify([{ publicId: id, savedAt: new Date().toISOString() }])), cocles.publicId);
   const healAgain = await breakRest(page);
   await page.goto("/favoritos");
   const favs = await expectLoadError(page);
@@ -82,7 +82,7 @@ test("con sesión, Mis casas y Consultas sin red: el error de carga con «Reinte
 
   await page.goto("/robots.txt");
   await page.evaluate(() => new Promise<void>((resolve) => {
-    const req = indexedDB.deleteDatabase("3bstays");
+    const req = indexedDB.deleteDatabase("3btico");
     req.onsuccess = req.onerror = req.onblocked = () => resolve();
   }));
   const healAgain = await breakRest(page);

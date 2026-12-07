@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).devDependencies["@playwright/test"];
 const image = `mcr.microsoft.com/playwright:v${version}-noble`;
 const port = 3456;
-const name = "3bstays-capturas";
+const name = "3btico-capturas";
 
 execFileSync("docker", ["rm", "-f", name], { stdio: "ignore" });
 const server = spawn("docker", ["run", "--rm", "--name", name, "-p", `${port}:${port}`, "--add-host=hostmachine:host-gateway", "--init", "--workdir", "/home/pwuser", "--user", "pwuser", image,

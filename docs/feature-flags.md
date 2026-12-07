@@ -41,7 +41,7 @@ Una regla de escritura nunca depende de un valor que envíe el navegador: la RPC
 
 **Pestañas abiertas con la versión anterior:** siguen con las flags anteriores hasta que el service worker se actualiza y recargan. Lo que lean puede quedar desfasado unos minutos; lo que escriban lo frena la base con su propio valor y muestra el mensaje de error de la RPC.
 
-**Producción:** hasta tener base propia (`3bstays-prod`) el despliegue solo valida las flags. Al preparar el lanzamiento, escribirlas también allí (`docs/antes-de-produccion.md`).
+**Producción:** hasta tener base propia (`3btico-prod`) el despliegue solo valida las flags. Al preparar el lanzamiento, escribirlas también allí (`docs/antes-de-produccion.md`).
 
 ## Local
 

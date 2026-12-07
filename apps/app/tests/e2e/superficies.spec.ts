@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => {
 const pauseRow = (page: Page) => page.getByRole("region", { name: "Acciones del calendario" }).getByRole("button", { name: "Pausar la casa", exact: true });
 const pauseSheet = (page: Page) => page.getByRole("dialog", { name: "Pausar la casa" });
 const discard = (page: Page) => page.getByRole("dialog", { name: "¿Descartar los cambios?" });
-const layerDepth = (page: Page) => page.evaluate(() => (history.state as Record<string, unknown> | null)?.["3bstaysCapa"] ?? 0);
+const layerDepth = (page: Page) => page.evaluate(() => (history.state as Record<string, unknown> | null)?.["3bticoCapa"] ?? 0);
 
 test("teléfono: «Pausar la casa» sin cambios se cierra con Escape y el foco vuelve a la fila; con una fecha, Escape, el fondo y Atrás preguntan antes", async ({ page }) => {
   await injectSession(page, "owner");

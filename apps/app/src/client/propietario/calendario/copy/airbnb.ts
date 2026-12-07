@@ -8,8 +8,8 @@ export const title = "Calendarios de Airbnb";
 export const loading = "Cargando conexión de Airbnb";
 export const notFound = "No encontramos ese anuncio.";
 export const importTitle = "Importar desde Airbnb";
-export const importText = "Traiga a 3bstays las noches bloqueadas en Airbnb.";
-export const suspended = "La conexión está suspendida mientras la casa esté bloqueada o rechazada por 3bstays. Los datos se conservan.";
+export const importText = "Traiga a 3btico las noches bloqueadas en Airbnb.";
+export const suspended = "La conexión está suspendida mientras la casa esté bloqueada o rechazada por 3btico. Los datos se conservan.";
 export const lastSuccess = ({ at }: { at: string }) => `Última importación correcta: ${at}`;
 export const nights = ({ count }: { count: number }) =>
   count ? plural(count, { one: `${count} noche bloqueada por Airbnb`, other: `${count} noches bloqueadas por Airbnb` }) : "No hay noches bloqueadas por Airbnb en este período.";

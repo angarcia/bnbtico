@@ -37,7 +37,7 @@ function files(dir: string): string[] {
  */
 function serviceWorker(): Plugin {
   return {
-    name: "3bstays:service-worker",
+    name: "3btico:service-worker",
     apply: "build",
     enforce: "post",
     applyToEnvironment: (env) => env.name === "client",
@@ -72,7 +72,7 @@ function serviceWorker(): Plugin {
 function securityHeadersFile(): Plugin {
   let supabaseUrl: string | undefined;
   return {
-    name: "3bstays:security-headers",
+    name: "3btico:security-headers",
     apply: "build",
     applyToEnvironment: (env) => env.name === "client",
     configResolved(config) {
@@ -97,7 +97,7 @@ function securityHeadersFile(): Plugin {
 function portadaOwnerCta(): Plugin {
   let owners: string | undefined;
   return {
-    name: "3bstays:portada-cta",
+    name: "3btico:portada-cta",
     apply: "build",
     applyToEnvironment: (env) => env.name === "client",
     configResolved(config) {
@@ -112,7 +112,7 @@ function portadaOwnerCta(): Plugin {
 
 function supportNumbers(): Plugin {
   return {
-    name: "3bstays:support-numbers",
+    name: "3btico:support-numbers",
     apply: "build",
     applyToEnvironment: (env) => env.name === "client",
     configResolved(config) {

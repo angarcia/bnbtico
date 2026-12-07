@@ -277,7 +277,7 @@ describe("CI aislada", () => {
     expect(at).toBeLessThan(deploy.indexOf("id: target-check"));
     expect(deploy).toContain("vars.AIRBNB_SYNC_MINUTES_PRODUCCION");
     expect(deploy).toContain("vars.AIRBNB_SYNC_MINUTES_PRUEBAS");
-    expect(deploy).toContain("run: node scripts/deploy-target.mjs schedule dist/3bstays/wrangler.json");
+    expect(deploy).toContain("run: node scripts/deploy-target.mjs schedule dist/3btico/wrangler.json");
   });
 
   it("guarda los límites manuales de Airbnb antes de publicar, nunca con secretos desde main", () => {

@@ -78,7 +78,7 @@ const CSS_EXCEPTIONS: CssException[] = [
   { file: "shared/ficha.css", selector: /^(?:\.header-root:has\(\.house-picker\) h1|\.sheet-picker \.sheet-head h2|\.cal-title|\.cal-month-title)$/, rule: "font-size", why: "títulos del Calendario y del selector de casa" },
   { file: "shared/ui/componentes.css", selector: /^(?:\.header-root:has\(\.house-picker\) h1|\.sheet-picker \.sheet-head h2|\.cal-title|\.cal-month-title)$/, rule: "font-size", why: "títulos del Calendario y del selector de casa" },
   { file: "shared/ui/componentes.css", selector: /^\.how-it-works summary::after$/, rule: "font-size", why: "el signo +/− del desplegable «Cómo funciona»" },
-  { file: "client/explorar/que-es-3bstays.css", selector: /^\.about-(?:guest|owner)/, rule: "font-size", why: "títulos de la pantalla «Qué es 3bstays»" },
+  { file: "client/explorar/que-es-3btico.css", selector: /^\.about-(?:guest|owner)/, rule: "font-size", why: "títulos de la pantalla «Qué es 3btico»" },
   // Blancos y sombras sobre las fotos y el mapa: tienen que verse igual en los dos temas.
   { file: "shared/ficha.css", selector: /^\.photo-dots i(?:\.on)?$/, rule: "color", why: "puntitos blancos sobre la foto" },
   { file: "shared/ficha.css", selector: /^\.photo-dots i$/, rule: "shadow", why: "sombra de los puntitos sobre la foto" },
