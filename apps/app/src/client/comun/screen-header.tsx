@@ -5,7 +5,7 @@ import { createContext, useContext, type MouseEvent, type ReactNode } from "reac
 import { I } from "../../shared/ui/icons";
 import { useDesktop } from "../../shared/desktop";
 import { IconButton } from "../../shared/ui/button";
-import { EmptyState } from "../../shared/ui/structure";
+import { BrandLogo, EmptyState } from "../../shared/ui/structure";
 import { RouterIconLink } from "./router-buttons";
 import * as HEADER_COPY from "./copy/screen-header";
 
@@ -128,7 +128,7 @@ function RootHeader({ title, home = "/explorar", action, aside }: { title: React
       ) : (
         <div className="top">
           <Link to={home} replace aria-label={HEADER_COPY.home}>
-            <img className="logo" src="/logo-horizontal.png" alt={HEADER_COPY.logo} width={109} height={38} />
+            <BrandLogo className="logo" />
           </Link>
           {action}
         </div>

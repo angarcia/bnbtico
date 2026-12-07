@@ -1,6 +1,8 @@
 # Logos de 3btico recuperados · 2026-12-06
 
-Selección provisional de Ana: **opción 11**, [`3btico-junto-b-reforzada.svg`](../propuestas/nombre-3btico-2026-11-12/3btico-junto-b-reforzada.svg). Su vista está en el archivo `3btico-junto-b-reforzada-vista.svg` de la misma carpeta. La app todavía utiliza los recursos anteriores; este archivo documenta la elección y conserva los originales, sin sustituirlos.
+Selección de Ana: **opción 11**, [`3btico-junto-b-reforzada.svg`](../propuestas/nombre-3btico-2026-11-12/3btico-junto-b-reforzada.svg), provisional el 6 de diciembre y autorizada para aplicar el 7. Su vista está en el archivo `3btico-junto-b-reforzada-vista.svg` de la misma carpeta. Los originales se conservan intactos.
+
+Derivados para la aplicación: `apps/app/public/assets/logo.svg` (terracota) y `apps/app/public/portada/logo-3btico-crema.svg` (crema). Conservan los trazos originales, con `viewBox="56 37 526 190"` para quitar el margen exterior y encajar en las cabeceras existentes. La portada incorpora «Bueno, bonito y bien tico!». Las comprobaciones automáticas están completadas según los resultados de Ana; la revisión visual manual y la publicación desde `develop` y `main` están pendientes; los iconos que usan solo B no cambian.
 
 ## Procedencia e inventario
 

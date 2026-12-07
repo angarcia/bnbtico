@@ -1,6 +1,6 @@
 # Diseño visual de la v1 · «Sol y sal» (2026-10-20)
 
-> **Cambio de marca y dominio (2026-12-06):** el destino aprobado es 3btico.com, con pruebas.3btico.com, workers `3btico-*` y marca 3btico. Preparación y estado del corte: [guion vigente](../.scratch/dominio-3btico/guion.md). Las referencias fechadas a 3bstays describen el estado anterior. El diseño, los colores y las reglas del producto se conservan; el logo con texto nuevo está pendiente de selección.
+> **Cambio de marca y dominio (actualizado 2026-12-07):** el destino aprobado es 3btico.com, con pruebas.3btico.com, workers `3btico-*` y marca 3btico. Preparación y estado del corte: [guion vigente](../.scratch/dominio-3btico/guion.md). Las referencias fechadas a 3bstays describen el estado anterior. El diseño, los colores y las reglas del producto se conservan. Ana autoriza aplicar la opción 11 (`3btico-junto-b-reforzada.svg`) en las cabeceras de la app y, en crema, en la portada. Bajo el logo de la portada vuelve «Bueno, bonito y bien tico!». Selección y originales: [biblioteca de 3btico](../design/logo/3btico/README.md).
 
 ## Identidad visual vigente · 2026-11-10
 

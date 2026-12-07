@@ -1,3 +1,9 @@
+## 2026-12-07 · Aplicar la opción 11 y recuperar el lema en la portada (Ana)
+
+Ana pide usar la opción 11, `3btico-junto-b-reforzada.svg`, en la app de pruebas y en la portada principal publicada desde `main`. Se derivan dos SVG del mismo original: terracota `#B44C30` para las cabeceras y crema `#FFFBF2` para la portada. Solo se ajusta el encuadre al espacio existente, sin alterar los trazos; se conservan los iconos del símbolo B y todas las propuestas archivadas. El SVG de la app vive bajo `/assets/`, cubierto por la excepción pública de Access existente.
+
+Por petición expresa de Ana vuelve el texto visible **«Bueno, bonito y bien tico!»**, bajo el logo de la portada; esta instrucción sustituye la retirada del lema del 2026-11-12. No acredita un registro de marca. Se conserva la descripción SEO actual. La misma portada se previsualiza en `/?pronto=1` en pruebas y se publica en `/` desde `main`, manteniendo `LAUNCHED=false`. La publicación en ambos entornos queda pendiente de revisión visual manual e integración; editar los archivos no despliega.
+
 ## 2026-12-06 · Logo provisional de 3btico y conservación de las propuestas (Ana)
 
 Ana elige «de momento» la opción 11 de la [comparativa de logos](../design/logo/3btico/comparativa-logos.svg), correspondiente a `design/logo/propuestas/nombre-3btico-2026-11-12/3btico-junto-b-reforzada.svg`. Es una selección provisional, no una aprobación definitiva de toda la identidad. Pide conservar también el resto de logos en un commit para que no se pierdan: se copian los originales locales con sus variantes, vistas y comparativas, sin modificarlos. Procedencia e inventario en [design/logo/3btico/README.md](../design/logo/3btico/README.md). La sustitución de los recursos de la app queda pendiente de ejecución.

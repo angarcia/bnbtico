@@ -36,7 +36,7 @@ function AboutContent({ desktop }: { desktop: boolean }) {
         {!desktop && (
           <header role="banner" className="about-brand">
             <Link to="/explorar" replace aria-label={ABOUT_COPY.home}>
-              <img src="/logo-horizontal.png" alt={ABOUT_COPY.logo} width={109} height={38} />
+              <img src="/assets/logo.svg" alt={ABOUT_COPY.logo} width={109} height={38} />
             </Link>
           </header>
         )}
@@ -45,7 +45,7 @@ function AboutContent({ desktop }: { desktop: boolean }) {
           <p className="about-guest-line">
             {ABOUT_COPY.guestLine({
               link: <Link key="link" to="/explorar" replace aria-label={ABOUT_COPY.guestLinkLabel}>{ABOUT_COPY.guestLink}</Link>,
-              logo: <img key="logo" src="/logo-horizontal.png" alt={ABOUT_COPY.logo} width={66} height={23} />,
+              logo: <img key="logo" src="/assets/logo.svg" alt={ABOUT_COPY.logo} width={66} height={23} />,
             })}
           </p>
           <p className="about-slogan">{ABOUT_COPY.slogan}</p>

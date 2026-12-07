@@ -175,7 +175,7 @@ export function NavItemContent({ icon, label, count = 0, countTestId, iconSize =
       <Icon size={iconSize} />
       {wordmark ? (
         <>
-          <img className="nav-wordmark" src="/logo-horizontal.png" alt="" />
+          <img className="nav-wordmark" src="/assets/logo.svg" alt="" />
           <span className="sr-only">{label}</span>
         </>
       ) : <span aria-hidden={labelHidden || undefined}>{label}</span>}
@@ -185,7 +185,7 @@ export function NavItemContent({ icon, label, count = 0, countTestId, iconSize =
 }
 
 /** El logo de la barra de escritorio (109 × 38). */
-export const BrandLogo = () => <img src="/logo-horizontal.png" alt={UI_COPY.logo} width={109} height={38} />;
+export const BrandLogo = ({ className }: { className?: string }) => <img className={className} src="/assets/logo.svg" alt={UI_COPY.logo} width={109} height={38} />;
 
 export function NavBar<T extends NavTab>({ desktop, three = false, tabs, renderLink, brand, end }: {
   desktop: boolean;

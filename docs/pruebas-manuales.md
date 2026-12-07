@@ -76,7 +76,11 @@ En el teléfono y en escritorio (1280 × 800), en claro y en oscuro:
 - [ ] Un botón desactivado se ve gris, sin transparencia. Con ratón, en escritorio, los botones principal, secundario y destructivo cambian un poco de fondo al pasar por encima.
 - [ ] En el calendario, «Cancelar» del panel de noches y «Usar el precio base» se tocan bien (44 px); las flechas de mes, también, y la de un mes que no se puede ver sale en gris. La ✕ de quitar foto tiene el mismo dibujo pero se toca con más margen.
 
-## Comprobación de logos · 2026-11-10
+## Comprobación de logos · actualizado 2026-12-07
+
+- [ ] En móvil (375 × 667 y 390 × 844) y escritorio (1280 × 800), comprobar la opción 11 de 3btico en la bienvenida, cabeceras, navegación de escritorio, página no encontrada y aviso de giro: sin deformación ni recorte, conservando sus controles y el tamaño de la cabecera.
+- [ ] Abrir `/?pronto=1` en local/pruebas: logo opción 11 en crema, y «Bueno, bonito y bien tico!» debajo, legible y sin solaparse con «Muy pronto» o el título. Revisar también tema oscuro y teléfono estrecho. En producción desde `main`, comprobar el mismo resultado en `/`, con la app todavía cerrada (`LAUNCHED=false`).
+- [ ] En una ficha pública sin sesión de Access, el recurso `/assets/logo.svg` carga sin pedir autenticación. Tras actualizar una PWA instalada, las cabeceras muestran también el logo nuevo.
 
 En móvil y escritorio, comprobar la cabecera de admin o página no encontrada y el aviso de giro: debe verse 3btico sin placa de fondo, sin deformación ni recorte. Abrir la portada local con /?pronto=1 y comprobar el logo blanco sobre la foto. Revisar favicon, instalación PWA, apple-touch y recorte circular: solo el símbolo B abierto con asta alta. Contrastar claro/oscuro y comprobar las portadas de redes en la nueva biblioteca. No confundir la sustitución visual con el cambio de dominios o del copy de producto.
 

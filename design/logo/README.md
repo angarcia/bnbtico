@@ -1,8 +1,8 @@
 # Logos y marca · 3bstays
 
-> **3btico (2026-12-06):** Ana elige provisionalmente la opción 11 de la [comparativa](3btico/comparativa-logos.svg): [`3btico-junto-b-reforzada.svg`](propuestas/nombre-3btico-2026-11-12/3btico-junto-b-reforzada.svg). Se conservan todas las propuestas locales; la sustitución de los recursos de la app sigue pendiente. Véase el [inventario y estado](3btico/README.md). El símbolo B y los colores se conservan. Estado técnico: [guion de 3btico](../../.scratch/dominio-3btico/guion.md).
+> **3btico (2026-12-07):** Ana pide aplicar la opción 11 de la [comparativa](3btico/comparativa-logos.svg): [`3btico-junto-b-reforzada.svg`](propuestas/nombre-3btico-2026-11-12/3btico-junto-b-reforzada.svg). Las cabeceras usan `apps/app/public/assets/logo.svg` y la portada `apps/app/public/portada/logo-3btico-crema.svg`. Se conservan todas las propuestas locales, el símbolo B y los colores. Comprobaciones automáticas completadas; revisión visual manual y publicación pendientes. Véase el [inventario y estado](3btico/README.md). Estado técnico: [guion de 3btico](../../.scratch/dominio-3btico/guion.md).
 
-La identidad visual vigente es **3bstays**, aprobada el 10 noviembre 2026.
+La biblioteca siguiente corresponde a **3bstays**, aprobada el 10 noviembre 2026, y se conserva como archivo de la marca anterior. Para el logo completo de 3btico manda la selección indicada arriba.
 
 | Necesidad | Archivo |
 | --- | --- |
