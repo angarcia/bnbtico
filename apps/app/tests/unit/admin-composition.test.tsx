@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as screens from "../../src/client/screens/admin";
+import * as screens from "../../src/client/admin/admin";
 import type { QueueItem } from "../../src/domain/review";
 import { activeListing } from "./fixtures";
 
@@ -31,15 +31,18 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, params, search, replace, activeOptions, children, ...props }: {
     to: string; params?: Record<string, string>; search?: unknown; replace?: boolean; activeOptions?: unknown; children?: ReactNode;
   }) => <a href={to.replace(/\$(\w+)/g, (_, key: string) => params?.[key] ?? key)} data-search={JSON.stringify(search)} data-replace={replace} {...props}>{children}</a>,
+  // Los botones de router (client/router-buttons.tsx): el mismo enlace falso, con el aspecto del botón común.
+  createLink: (Comp: (props: Record<string, unknown>) => ReactNode) =>
+    ({ to, params, search, replace, ...props }: { to: string; params?: Record<string, string>; search?: unknown; replace?: boolean }) =>
+      <Comp href={to.replace(/\$(\w+)/g, (_, key: string) => params?.[key] ?? key)} data-search={JSON.stringify(search)} data-replace={replace} {...props} />,
 }));
-vi.mock("../../src/client/chrome", () => ({
-  RootHeader: ({ title, home, action }: { title: string; home: string; action?: ReactNode }) => <header data-home={home}>{title}{action}</header>,
-  FlowHeader: ({ title, back, action, historyBack }: { title: string; back: string; action?: ReactNode; historyBack?: boolean }) =>
-    <header data-back={back} data-history={historyBack}>{title}{action}</header>,
+vi.mock("../../src/client/comun/screen-header", () => ({
+  ScreenHeader: ({ kind, title, home, back, action }: { kind: "root" | "flow"; title: string; home?: string; back?: { to: string; historyBack?: boolean }; action?: ReactNode }) =>
+    kind === "root" ? <header data-home={home}>{title}{action}</header> : <header data-back={back?.to} data-history={back?.historyBack}>{title}{action}</header>,
 }));
-vi.mock("../../src/client/session", () => ({ useSession: () => ({ session: state.session }) }));
-vi.mock("../../src/client/account", () => ({ accountQuery: (id: string) => ({ queryKey: ["account", id] }) }));
-vi.mock("../../src/client/admin", () => ({
+vi.mock("../../src/client/comun/session", () => ({ useSession: () => ({ session: state.session }) }));
+vi.mock("../../src/client/comun/account", () => ({ accountQuery: (id: string) => ({ queryKey: ["account", id] }) }));
+vi.mock("../../src/client/admin/admin-queries", () => ({
   adminQueueQuery: (id: string) => ({ queryKey: ["queue", id] }),
   adminEditsQuery: (id: string) => ({ queryKey: ["edits", id] }),
   adminHousesQuery: (id: string) => ({ queryKey: ["houses", id] }),
@@ -66,7 +69,7 @@ beforeEach(() => {
   state.error = null;
   state.queries = [];
   state.outcome = null;
-  vi.stubGlobal("window", { location: { origin: "https://3bstays.test" } });
+  vi.stubGlobal("window", { location: { origin: "https://3btico.test" } });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -86,7 +89,7 @@ describe("Admin: composición pública antes de separar pantallas", () => {
   it.each(guarded)("%s niega la sección y desactiva sus consultas cuando no es admin", (Screen) => {
     state.account = { isAdmin: false };
     const html = renderToString(<Screen />);
-    expect(html).toContain("Esta sección es solo para el equipo de 3bstays");
+    expect(html).toContain("Esta sección es solo para el equipo de 3btico");
     expect(html).toContain('href="/explorar"');
     expect(state.queries.filter((q) => q.queryKey[0] !== "account").every((q) => q.enabled === false)).toBe(true);
   });
@@ -153,12 +156,13 @@ describe("Admin: composición pública antes de separar pantallas", () => {
     expect(html).toContain("5 fotos");
     expect(html).toContain("Aprobar y publicar");
     expect(html).toContain("Pedir cambios");
-    expect(html).toContain("Rechazar");
+    expect(html).not.toContain("Rechazar"); // historia 27: solo aprobar o pedir cambios
+    expect(html).toContain("(obligatorio si pide cambios)");
     expect(html).toContain('href="/admin/casas/l-activa"');
     data.listing = { ...data.listing, photos: [] };
     const empty = renderToString(<screens.RevisarScreen />);
     expect(empty).toContain("Sin fotos: solo puede pedir cambios.");
-    expect(empty).toContain('type="submit" disabled=""');
+    expect(empty).toMatch(/<button type="submit"[^>]* disabled="">/);
   });
 
   it.each([
@@ -203,7 +207,7 @@ describe("Admin: composición pública antes de separar pantallas", () => {
     state.account = undefined;
     expect(renderToString(<screens.SegundoCodigoScreen />)).toContain("Cargando su cuenta");
     state.account = { isAdmin: false };
-    expect(renderToString(<screens.SegundoCodigoScreen />)).toContain("Esta sección es solo para el equipo de 3bstays");
+    expect(renderToString(<screens.SegundoCodigoScreen />)).toContain("Esta sección es solo para el equipo de 3btico");
     state.account = { isAdmin: true };
     const html = renderToString(<screens.SegundoCodigoScreen />);
     expect(html).toContain('data-back="/cuenta"');

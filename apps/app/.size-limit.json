@@ -1,6 +1,6 @@
 [
   {
-    "name": "Zona privada · JS inicial (todo salvo los trozos diferidos: Leaflet, los precios del mapa antes de Leaflet, supabase-js, el asistente de publicar, el paso de las fotos, la zona del admin, Web Vitals tras load, la hoja de contacto y su calendario de fechas, las reglas del rango con días ocupados y las fechas de la pestaña con el total de la estancia, que comparte con el calendario de la ficha, las hojas «Pausar la casa» y «Marcar una reserva», Actividad, el calendario, el de la ficha las pantallas que se abren desde las pestañas y la tarjeta para publicar del final de Explorar, con la oferta; zod, que ya no entra: los filtros de la URL se leen a mano)",
+    "name": "Zona privada · JS inicial (todo salvo los trozos diferidos: Leaflet, los precios del mapa antes de Leaflet, supabase-js, el asistente de publicar, el paso de las fotos, la zona del admin, Web Vitals tras load, la hoja de contacto y su calendario de fechas, las reglas del rango con días ocupados y las fechas de la pestaña con el total de la estancia, que comparte con el calendario de la ficha, las hojas «Pausar la casa» y «Marcar una reserva», Actividad, el calendario, el de la ficha las pantallas que se abren desde las pestañas y la tarjeta para publicar del final de Explorar, con la oferta; la caché de las casas, que solo piden las pantallas del propietario, el admin y publicar; zod, que ya no entra: los filtros de la URL se leen a mano) Que cuente justo lo que se carga al arrancar lo comprueba scripts/js-inicial.mjs en pnpm size.",
     "path": [
       "dist/client/assets/*.js",
       "!dist/client/assets/approx-map-leaflet-*.js",
@@ -21,6 +21,7 @@
       "!dist/client/assets/favoritos-*.js",
       "!dist/client/assets/actividad-*.js",
       "!dist/client/assets/owner-*.js",
+      "!dist/client/assets/billing-*.js",
       "!dist/client/assets/can-*.js",
       "!dist/client/assets/subscription-*.js",
       "!dist/client/assets/image-*.js",
@@ -34,7 +35,14 @@
       "!dist/client/assets/close-sheet-*.js",
       "!dist/client/assets/mark-sheet-*.js",
       "!dist/client/assets/confirm-sheet-*.js",
+      "!dist/client/assets/delete-house-*.js",
+      "!dist/client/assets/filtros-*.js",
+      "!dist/client/assets/house-picker-*.js",
+      "!dist/client/assets/que-es-3btico-*.js", "!dist/client/assets/componentes-*.js", "!dist/client/assets/account-*.js", "!dist/client/assets/chunk-error-*.js", "!dist/client/assets/dismiss-*.js", "!dist/client/assets/feature-choices-*.js", "!dist/client/assets/hydrate-listing-*.js", "!dist/client/assets/ical-*.js", "!dist/client/assets/legacy-storage-*.js", "!dist/client/assets/phone-draft-*.js", "!dist/client/assets/random-uuid-*.js", "!dist/client/assets/stepper-*.js",
+      "!dist/client/assets/reservation-calendar-*.js",
+      "!dist/client/assets/whatsapp-dialog-*.js",
       "!dist/client/assets/buscar-*.js",
+      "!dist/client/assets/nights-picker-*.js",
       "!dist/client/assets/explore-map-leaflet-*.js",
       "!dist/client/assets/explore-map-full-*.js",
       "!dist/client/assets/casa-editable-*.js",
@@ -59,9 +67,84 @@
       "!dist/client/assets/map-pins-*.js",
       "!dist/client/assets/zod-*.js",
       "!dist/client/assets/asistir-*.js",
-      "!dist/client/assets/editor-port-*.js"
+      "!dist/client/assets/editor-port-*.js",
+      "!dist/client/assets/listing-cache-*.js",
+      "!dist/client/assets/overlay-*.js",
+      "!dist/client/assets/description-screen-*.js",
+      "!dist/client/assets/field-*.js",
+      "!dist/client/assets/combobox-*.js",
+      "!dist/client/assets/code-input-*.js",
+      "!dist/client/assets/closed-field-*.js",
+      "!dist/client/assets/card-*.js",
+      "!dist/client/assets/router-rows-*.js",
+      "!dist/client/assets/admin-actions-*.js",
+      "!dist/client/assets/edit-label-*.js",
+      "!dist/client/assets/status-label-*.js",
+      "!dist/client/assets/explorar-escritorio-*.js",
+      "!dist/client/assets/panel-dias-*.js",
+      "!dist/client/assets/photo-viewer-*.js",
+      "!dist/client/assets/calendar-copy-*.js"
     ],
-    "limit": "160 KB",
+    "limit": "161 KB",
+    "gzip": true
+  },
+  {
+    "name": "Ventanas y hojas · trozo compartido (overlay-*: la pila de superficies, Sheet, Dialog y FullScreen, historia 07 paso 3; la leen solo trozos diferidos: las hojas, las ventanas de escritorio, la hoja de contacto y la descripción a pantalla completa de la ficha, description-screen-*, que se pide en reposo tras hidratar o al tocar «Ver más»)",
+    "path": [
+      "dist/client/assets/overlay-*.js",
+      "dist/client/assets/description-screen-*.js"
+    ],
+    "limit": "3.2 KB",
+    "gzip": true
+  },
+  {
+    "name": "Campos comunes · trozo compartido (field-*: Field, TextInput, AffixInput, SearchInput, Checkbox y StickyActions; combobox-*: la lista de sugerencias de «¿Dónde?» y del buscador de lugares; code-input-*: el código de 6 dígitos; historia 07 paso 4; los leen solo trozos diferidos: publicar, editar, Filtros, buscar, cuenta, contacto, calendario, Airbnb y admin)",
+    "path": [
+      "dist/client/assets/field-*.js",
+      "dist/client/assets/combobox-*.js",
+      "dist/client/assets/code-input-*.js"
+    ],
+    "limit": "2.1 KB",
+    "gzip": true
+  },
+  {
+    "name": "Estructura común · trozos diferidos (historia 07, paso 5: card-*, Card y las filas de lista; closed-field-*, el campo cerrado de la búsqueda, el selector de casa y las fechas de la hoja de contacto; router-rows-*, las tarjetas y filas sobre Link; los leen solo trozos diferidos. Las etiquetas, avisos, esqueletos y contadores van en el JS inicial: los usan Explorar, la barra y la ficha)",
+    "path": [
+      "dist/client/assets/closed-field-*.js",
+      "dist/client/assets/router-rows-*.js",
+      "dist/client/assets/card-*.js"
+    ],
+    "limit": "1.6 KB",
+    "gzip": true
+  },
+  {
+    "name": "Explorar en escritorio · trozo diferido (explorar-escritorio-*: la búsqueda de escritorio con sus paneles Lugar, Fechas o Noches y Personas, y los chips de «Qué necesitan»; solo la pide el escritorio, historia 07 paso 5)",
+    "path": [
+      "dist/client/assets/explorar-escritorio-*.js"
+    ],
+    "limit": "2.6 KB",
+    "gzip": true
+  },
+  {
+    "name": "Panel de los días del Calendario · trozo diferido (panel-dias-*: disponibilidad y precio de los días elegidos; se pide en reposo al abrir el Calendario, historia 07 paso 5)",
+    "path": [
+      "dist/client/assets/panel-dias-*.js"
+    ],
+    "limit": "1.5 KB",
+    "gzip": true
+  },
+  {
+    "name": "Etiquetas de estado · trozo diferido (status-label-*: domain/status-label.ts, un texto y un tono por estado y contexto, con la retención y la edición; lo leen Mis casas, el detalle, la suscripción y el admin)",
+    "path": [
+      "dist/client/assets/status-label-*.js"
+    ],
+    "limit": "0.6 KB",
+    "gzip": true
+  },
+  {
+    "name": "Número de noches · trozo diferido (el contador y los atajos de «¿Cuántas noches?»: lo comparten la búsqueda del teléfono y el panel «Noches» de escritorio)",
+    "path": "dist/client/assets/nights-picker-*.js",
+    "limit": "1 KB",
     "gzip": true
   },
   {
@@ -96,7 +179,7 @@
     "path": [
       "dist/client/assets/leaflet-*.js"
     ],
-    "limit": "44 KB",
+    "limit": "47 kB",
     "gzip": true
   },
   {
@@ -117,17 +200,18 @@
       "dist/client/assets/stay-dates-*.js",
       "dist/client/assets/stay-price-*.js"
     ],
-    "limit": "7.5 KB",
+    "limit": "8.4 kB",
     "gzip": true
   },
   {
-    "name": "Pantallas de las pestañas · trozos diferidos (cuenta, propietario, actividad, favoritos, la consulta de la suscripción dentro de owner-*, y las reglas de la suscripción que comparten con supabase-data y «Promoción y suscripción», y la tarjeta y la fila para publicar con la oferta; se precargan al apuntar o tocar la pestaña y en reposo)",
+    "name": "Pantallas de las pestañas · trozos diferidos (cuenta, propietario, actividad, favoritos, la consulta de la suscripción en billing-* (desde la estructura por áreas, 2026-11-22), y las reglas de la suscripción que comparten con supabase-data y «Promoción y suscripción», y la tarjeta y la fila para publicar con la oferta; se precargan al apuntar o tocar la pestaña y en reposo)",
     "path": [
       "dist/client/assets/cuenta-*.js",
       "dist/client/assets/propietario-*.js",
       "dist/client/assets/favoritos-*.js",
       "dist/client/assets/actividad-*.js",
       "dist/client/assets/owner-*.js",
+      "dist/client/assets/billing-*.js",
       "dist/client/assets/can-*.js",
       "dist/client/assets/subscription-*.js",
       "dist/client/assets/image-*.js",
@@ -135,7 +219,7 @@
       "dist/client/assets/publish-promo-*.js",
       "dist/client/assets/offer-*.js"
     ],
-    "limit": "25.2 KB",
+    "limit": "28.3 kB",
     "gzip": true
   },
   {
@@ -144,7 +228,7 @@
       "dist/client/assets/casa-editable-*.js",
       "dist/client/assets/edit-messages-*.js"
     ],
-    "limit": "5 KB",
+    "limit": "5.6 kB",
     "gzip": true
   },
   {
@@ -228,7 +312,15 @@
     "path": [
       "dist/client/assets/photo-grid-*.js"
     ],
-    "limit": "4.75 kB",
+    "limit": "5 kB",
+    "gzip": true
+  },
+  {
+    "name": "Editor de fotos de escritorio · trozo diferido (photo-viewer-*: el visor de la foto entera con la franja de la ficha y la columna de miniaturas, historia 06; solo lo pide el escritorio del anfitrión al abrir Fotos)",
+    "path": [
+      "dist/client/assets/photo-viewer-*.js"
+    ],
+    "limit": "3 KB",
     "gzip": true
   },
   {
@@ -242,12 +334,14 @@
     "gzip": true
   },
   {
-    "name": "Zona del admin · trozo diferido (cola, revisar, casas y segundo código)",
+    "name": "Zona del admin · trozo diferido (cola, revisar, casas y segundo código; desde el paso 5 de la historia 07 el trozo compartido de la revisión sale como admin-actions-* o edit-label-* según el primer módulo que lo nombra: los dos se piden solo en diferido)",
     "path": [
       "dist/client/assets/admin-*.js",
-      "dist/client/assets/review-*.js"
+      "dist/client/assets/review-*.js",
+      "dist/client/assets/admin-actions-*.js",
+      "dist/client/assets/edit-label-*.js"
     ],
-    "limit": "14 KB",
+    "limit": "15.1 kB",
     "gzip": true
   },
   {
@@ -264,6 +358,14 @@
       "dist/client/assets/editor-port-*.js"
     ],
     "limit": "1.25 KB",
+    "gzip": true
+  },
+  {
+    "name": "Caché de las casas · trozo compartido (listing-cache-*: cambiar, refrescar y quitar casas de la caché de Query tras escribir; lo piden las pantallas del propietario, el admin y publicar, nunca el arranque: lo vigila tests/unit/architecture.test.ts)",
+    "path": [
+      "dist/client/assets/listing-cache-*.js"
+    ],
+    "limit": "2.5 KB",
     "gzip": true
   },
   {
@@ -289,13 +391,13 @@
       "dist/client/assets/calendar-*.js",
       "dist/client/assets/month-grid-*.js"
     ],
-    "limit": "9.1 kB",
+    "limit": "9.3 kB",
     "gzip": true
   },
   {
     "name": "Airbnb · importación, exportación y gestión de conexiones por casa (módulos diferidos; sin parser ni descarga externa en el navegador)",
     "path": ["dist/client/assets/airbnb-*.js"],
-    "limit": "9.5 kB",
+    "limit": "11 kB",
     "gzip": true
   },
   {
@@ -311,7 +413,7 @@
     "path": [
       "dist/client/assets/mark-sheet-*.js"
     ],
-    "limit": "1.65 KB",
+    "limit": "1.8 kB",
     "gzip": true
   },
   {
@@ -319,7 +421,7 @@
     "path": [
       "dist/client/assets/suscripcion-*.js"
     ],
-    "limit": "7 KB",
+    "limit": "7.6 kB",
     "gzip": true
   },
   {
@@ -331,12 +433,28 @@
     "gzip": true
   },
   {
+    "name": "«Eliminar casa» · trozo diferido (la acción y su hoja al final del detalle de una casa propia, historia 28; la hoja de confirmación va aparte, en confirm-sheet-*)",
+    "path": [
+      "dist/client/assets/delete-house-*.js"
+    ],
+    "limit": "1.7 kB",
+    "gzip": true
+  },
+  {
     "name": "Calendario de la ficha · trozo diferido (se pide tras hidratar, en reposo o al acercarse la sección: la sección y la rejilla del mes; las reglas del calendario, calendar-*, ~2,2 KB, las comparte con el del propietario y las mide su entrada)",
     "path": [
       "dist/client/assets/listing-calendar-*.js",
       "dist/client/assets/month-grid-*.js"
     ],
     "limit": "4 KB",
+    "gzip": true
+  },
+  {
+    "name": "Textos del calendario · trozo compartido (calendar-copy-*: domain/calendar-copy.ts, los textos del calendario de la ficha, de la hoja de contacto, del número de noches y del calendario del propietario; solo lo piden trozos diferidos; estructura por áreas, paso 3)",
+    "path": [
+      "dist/client/assets/calendar-copy-*.js"
+    ],
+    "limit": "0.35 KB",
     "gzip": true
   },
   {

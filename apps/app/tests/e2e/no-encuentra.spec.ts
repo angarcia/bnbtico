@@ -26,7 +26,7 @@ test.beforeEach(async ({ page, context }) => {
   await context.route("https://wa.me/**", (route) => route.fulfill({ body: "<title>WhatsApp</title>", contentType: "text/html" }));
 });
 
-const helpButton = (page: Page) => page.getByRole("link", { name: "Escribir a 3bstays por WhatsApp" });
+const helpButton = (page: Page) => page.getByRole("link", { name: "Escribir a 3btico por WhatsApp" });
 
 /** Toca el botón y devuelve el texto del enlace de WhatsApp que abre (en otra pestaña, como Ayuda). */
 async function tapHelp(page: Page): Promise<string | null> {
@@ -50,7 +50,7 @@ test("sin resultados: «No hay casas con esos filtros», WhatsApp con la búsque
   await expect(empty).toContainText("¿No encuentra lo que busca? Cuéntenos qué necesita por WhatsApp y le ayudamos a encontrar casa.");
   await expect(page.getByText("Sin resultados con esos filtros.")).toHaveCount(0);
   // Un solo botón relleno por pantalla: este va en contorno, y no en verde WhatsApp.
-  await expect(helpButton(page)).toHaveClass(/btn-outline/);
+  await expect(helpButton(page)).toHaveClass(/btn-primary/);
   await expect(helpButton(page)).not.toHaveClass(/btn-wa/);
   await page.screenshot({ path: `${SHOTS}/vacio-412.png` });
   await page.setViewportSize({ width: 360, height: 800 });
@@ -61,7 +61,7 @@ test("sin resultados: «No hay casas con esos filtros», WhatsApp con la búsque
 
   // `mensual=1` de un enlace viejo ya no cuenta (fin del modo mensual): el mensaje lleva el precio por noche y no «Busca alquiler mensual».
   // Sin zona ni provincia (todo el país, ticket 06) el mensaje no lleva «Zona:».
-  expect(await tapHelp(page)).toBe("Hola, estoy buscando casa en 3bstays.\nPersonas: 12.\nNecesito: Piscina.\nPrecio por noche: hasta ₡1.\nFechas: ");
+  expect(await tapHelp(page)).toBe("Hola, estoy buscando casa en 3btico.\nPersonas: 12.\nNecesito: Piscina.\nPrecio por noche: hasta ₡1.\nFechas: ");
   // La baliza: solo nombre, página y ruta (sin la búsqueda ni el mensaje).
   await expect.poll(helpEvents).toEqual(["search_help_tap - explorar /explorar"]);
 
@@ -80,14 +80,16 @@ test("con resultados: la nota al final de la rejilla; sin zona (todo el país) e
   // Después de la rejilla y de la tarjeta para publicar (revisión UX 2026-10-29, A8; llega en su trozo), al final de todo.
   await expect(page.getByTestId("publish-promo")).toBeVisible();
   expect(await note.evaluate((el) => (el.previousElementSibling as HTMLElement | null)?.dataset.testid)).toBe("publish-promo");
-  expect(await page.getByTestId("publish-promo").evaluate((el) => !!el.parentElement?.querySelector(".listing-grid"))).toBe(true);
+  const grid = (await page.locator(".listing-grid").boundingBox())!;
+  const promo = (await page.getByTestId("publish-promo").boundingBox())!;
+  expect(promo.y).toBeGreaterThanOrEqual(grid.y + grid.height);
   await note.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}/resultados-412.png` });
   await page.setViewportSize({ width: 360, height: 800 });
   await note.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}/resultados-360.png` });
 
-  expect(await tapHelp(page)).toBe("Hola, estoy buscando casa en 3bstays.\nFechas: ");
+  expect(await tapHelp(page)).toBe("Hola, estoy buscando casa en 3btico.\nFechas: ");
   await expect.poll(helpEvents).toEqual(["search_help_tap - explorar /explorar"]);
   // Sin filtros puestos, la rejilla no ofrece «Quitar filtros».
   await expect(page.getByRole("button", { name: "Quitar filtros" })).toHaveCount(0);

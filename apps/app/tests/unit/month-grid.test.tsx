@@ -4,8 +4,8 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CalendarDay } from "../../src/domain/calendar";
 import { MonthGrid, MonthLegend, WeekdayRow } from "../../src/shared/month-grid";
-import { I } from "../../src/shared/icons";
-import { AirbnbLegend, countCalendarOrigins } from "../../src/client/airbnb-calendar-row";
+import { I } from "../../src/shared/ui/icons";
+import { AirbnbLegend, countCalendarOrigins } from "../../src/client/propietario/calendario/airbnb-calendar-row";
 
 const TODAY = "2026-12-10";
 const days = (rows: CalendarDay[]) => new Map(rows.map((r) => [r.day, r]));
@@ -111,7 +111,9 @@ describe("MonthGrid", () => {
     expect(cell(out, 21)).toMatch(/class="day in-range"/);
     expect(cell(out, 22)).toMatch(/class="day in-range"/);
     expect(cell(out, 23)).toMatch(/class="day range-end is-last"/);
-    expect(cell(out, 24)).toMatch(/class="day"/);
+    // El 24 tiene precio especial: lleva `is-special`, con el que el calendario de escritorio solo enseña esos precios.
+    expect(cell(out, 24)).toMatch(/class="day is-special"/);
+    expect(cell(out, 25)).toMatch(/class="day"/);
     expect(cell(out, 20)).toContain('aria-pressed="true"');
     expect(cell(out, 23)).toContain('aria-pressed="true"');
     expect(cell(out, 21)).toContain('aria-pressed="false"');
@@ -151,5 +153,22 @@ describe("MonthGrid", () => {
     const out = renderToString(<MonthLegend />);
     expect(out).toMatch(/Disponible.*Ocupado/);
     expect(out).not.toContain("★");
+    expect(out).not.toContain("noche");
+  });
+
+  // Precios por fecha apagados (feature flag): las casillas solo con el número y el precio base en la leyenda.
+  it("sin precios por día: casillas solo con el número, sin precio en el nombre accesible, y la leyenda con el precio base", () => {
+    const imported = days([...DAYS.values(), { day: "2026-12-13", available: false, specialPriceCrc: 75000, imported: true, manualAvailable: false }]);
+    for (const props of [{}, { range: { arrival: null, departure: null } }, { onSelect: undefined }, { days: imported, importedIcon: <I.link size={16} /> }]) {
+      const out = html({ ...props, prices: false });
+      for (const n of [15, 24, 13]) {
+        expect(sub(cell(out, n))).toBe("");
+        expect(cell(out, n)).not.toMatch(/₡|precio distinto/);
+      }
+    }
+    expect(sub(cell(html(), 15))).toBe("95 000");
+    const legend = renderToString(<MonthLegend price="₡95 000" />).replace(/<[^>]+>/g, "");
+    expect(legend).toBe("DisponibleOcupado₡95 000 / noche");
+    expect(renderToString(<AirbnbLegend days={[]} price="₡95 000" />)).toContain("₡95 000 / noche");
   });
 });

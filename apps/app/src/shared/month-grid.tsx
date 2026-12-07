@@ -1,5 +1,5 @@
 // Rejilla de un mes (pantalla 17 del diseño v1; formato de la revisión UX 2026-10-29, C4 y N4): lunes primero, casillas altas
-// con el número arriba y el precio completo debajo («38 000», sin «₡» ni redondeo), fondo verde tonal; ocupados en terracota
+// con el número arriba y el precio completo debajo, fondo verde tonal; ocupados en terracota
 // con rayas y solo el número; días pasados tachados y más claros; el precio especial sin marca (solo se ve la cifra
 // distinta). La misma en el calendario del propietario (botones, `onSelect`) y en la ficha (botones con `range`: se eligen
 // llegada y salida, ronda de Ana 2 nov, ticket 08; las reglas del toque son de domain/range.ts y las pone la ficha). La fila
@@ -11,6 +11,7 @@ import { longDateWithYear } from "../domain/dates";
 import { FX_INITIAL } from "../domain/fx";
 import { formatMoney } from "../domain/money";
 import type { ReactNode } from "react";
+import * as CALENDAR_COPY from "../domain/calendar-copy";
 
 const WEEKDAYS = ["L", "K", "M", "J", "V", "S", "D"];
 
@@ -22,7 +23,10 @@ export interface MonthGridProps {
   days: CalendarDays;
   /** Precio por noche de la casa; null = solo mensual (sin cifras). */
   base: number | null;
+  /** false: sin precio en las casillas ni en su nombre (precios por fecha apagados: el precio base va en la leyenda). */
+  prices?: boolean;
   currency?: Currency;
+  showCurrencySymbol?: boolean;
   /** Colones por dólar (tipo vigente); solo cuenta en dólares. */
   fx?: number;
   selected?: readonly string[];
@@ -54,7 +58,7 @@ export function WeekdayRow({ className }: { className?: string }) {
   );
 }
 
-export function MonthGrid({ month, today, days, base, currency = "CRC", fx = FX_INITIAL.crcPerUsd, selected = [], range, canTap, onSelect, dimmed, importedIcon, label }: MonthGridProps) {
+export function MonthGrid({ month, today, days, base, prices = true, currency = "CRC", showCurrencySymbol, fx = FX_INITIAL.crcPerUsd, selected = [], range, canTap, onSelect, dimmed, importedIcon, label }: MonthGridProps) {
   const { weeks } = monthGrid(month, today);
   const start = range?.arrival ?? null;
   const end = range?.departure ?? null;
@@ -69,18 +73,19 @@ export function MonthGrid({ month, today, days, base, currency = "CRC", fx = FX_
             const off = g.past || g.beyond;
             // Ocupado: solo número, salvo importados privados con precio y marca de origen.
             const imported = !!importedIcon && !range && !off && s.imported;
-            const price = (s.available || imported) && s.priceCrc !== null ? dayPrice(s.priceCrc, currency, fx) : "";
+            const formatPrice = showCurrencySymbol ? formatMoney : dayPrice;
+            const price = prices && (s.available || imported) && s.priceCrc !== null ? formatPrice(s.priceCrc, currency, fx) : "";
             const isEnd = !off && (g.day === start || g.day === end);
             const inside = !off && !!start && !!end && g.day > start && g.day < end;
             const band = isEnd && start && end ? (g.day === start ? " is-start" : " is-last") : "";
-            const cls = `day${off ? " is-past" : s.available ? "" : " is-busy"}${isEnd ? " range-end" : ""}${inside ? " in-range" : ""}${band}`;
+            const cls = `day${off ? " is-past" : s.available ? "" : " is-busy"}${!off && s.special ? " is-special" : ""}${isEnd ? " range-end" : ""}${inside ? " in-range" : ""}${band}`;
             const name = [
               longDateWithYear(g.day),
-              off ? null : s.available ? "disponible" : "ocupado",
-              !off && (interactive || importedIcon) && !range && s.imported ? s.manualAvailable === false ? "bloqueo manual y Airbnb" : "ocupado por Airbnb" : null,
+              off ? null : s.available ? CALENDAR_COPY.dayFree : CALENDAR_COPY.dayBusy,
+              !off && (interactive || importedIcon) && !range && s.imported ? s.manualAvailable === false ? CALENDAR_COPY.dayManualAndAirbnb : CALENDAR_COPY.dayAirbnb : null,
               // Un día ocupado de la ficha no dice su precio, que no enseña; en el calendario del propietario, sí.
-              !off && ((interactive && !range) || s.available || imported) && s.priceCrc !== null ? formatMoney(s.priceCrc, currency, fx) : null,
-              !off && s.special ? "precio distinto" : null,
+              prices && !off && ((interactive && !range) || s.available || imported) && s.priceCrc !== null ? formatMoney(s.priceCrc, currency, fx) : null,
+              prices && !off && s.special ? CALENDAR_COPY.daySpecial : null,
             ]
               .filter(Boolean)
               .join(", ");
@@ -107,18 +112,20 @@ export function MonthGrid({ month, today, days, base, currency = "CRC", fx = FX_
   );
 }
 
-export function MonthLegend({ extra }: { extra?: ReactNode }) {
+/** `price`: el precio base ya formateado, cuando las casillas no lo llevan (precios por fecha apagados). */
+export function MonthLegend({ extra, price }: { extra?: ReactNode; price?: string }) {
   return (
     <div className="month-legend">
       <span>
         <i className="swatch" aria-hidden="true" />
-        Disponible
+        {CALENDAR_COPY.available}
       </span>
       <span>
         <i className="swatch is-busy" aria-hidden="true" />
-        Ocupado
+        {CALENDAR_COPY.busy}
       </span>
       {extra}
+      {price ? <span className="legend-price">{CALENDAR_COPY.perNight({ price })}</span> : null}
     </div>
   );
 }

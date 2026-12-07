@@ -11,6 +11,7 @@ import { createPostgrestListings } from "../../src/data/postgrest/listings";
 import { createPostgrestOwnerListings } from "../../src/data/postgrest/owner";
 import { createPostgrestPhotos } from "../../src/data/postgrest/photos";
 import { quickWriter } from "../../src/data/postgrest/session-client";
+import { createPhotoSync } from "../../src/server/photo-sync";
 import { SESSION_STORAGE_KEY, memoryStore } from "../../src/data/storage";
 import type { Database } from "../../src/domain/database.types";
 import { addDays } from "../../src/domain/calendar";
@@ -18,6 +19,11 @@ import { costaRicaToday } from "../../src/domain/inquiry";
 import { toListingUpdate } from "../../src/domain/rows";
 import { COMPLETE, type SeedOwner, type SeedSpec, type Seeded, type StoredReminder, type SubscriptionHarness } from "../contract/harness";
 import { TEST_NAMES, TEST_PHONES, anonClient, localSupabase, serviceClient, signIn, signInAdmin, sql } from "./local";
+
+/** Feature flags de las pruebas de base: los valores iniciales con `rooms` y `date_prices` encendidas, para que las pruebas de
+ *  habitaciones y de precios por fecha existentes cubran la flag encendida (historias #62 y #61). Las de cada flag apagada
+ *  (habitaciones-flag.test.ts, precios-fecha-flag.test.ts) la apagan ellas mismas. */
+export const HARNESS_FLAGS = { p_explore_dates: false, p_explore_nights: true, p_date_prices: true, p_external_calendars: true, p_rooms: true };
 
 export async function postgrestHarness(): Promise<SubscriptionHarness> {
   const service = serviceClient();
@@ -40,6 +46,9 @@ export async function postgrestHarness(): Promise<SubscriptionHarness> {
   const fail = (what: string, error: { message: string } | null) => {
     if (error) throw new Error(`${what}: ${error.message}`);
   };
+  // Flags de las pruebas (HARNESS_FLAGS): al crear el harness y en cada reset.
+  const flagsOn = async () => fail("flags de las pruebas", (await service.rpc("set_feature_flags", HARNESS_FLAGS)).error);
+  await flagsOn();
 
   async function seed(spec: SeedSpec): Promise<Seeded> {
     const db = owners[spec.as ?? "owner"];
@@ -69,13 +78,25 @@ export async function postgrestHarness(): Promise<SubscriptionHarness> {
       fail("enviar", (await db.rpc("submit_listing", { p_listing: id })).error);
       if (placeholder) fail("quitar la foto provisional", (await service.from("listing_photos").delete().eq("id", placeholder.data!.id)).error);
     }
-    const decision = { active: "approve", reopened: "approve", changes: "changes", rejected: "reject" } as const;
+    const decision = { active: "approve", reopened: "approve", changes: "changes" } as const;
     if (spec.status in decision) {
       const d = decision[spec.status as keyof typeof decision];
       fail("revisar", (await admin.rpc("review_listing", { p_listing: id, p_decision: d, p_note: d === "approve" ? "" : "Faltan fotos del baño." })).error);
+      // Lo que haría la sincronización del worker (historia #69): las fotos de una casa aprobada pasan al bucket público.
+      // Aquí no hay objetos que mover: se anota y basta.
+      if (d === "approve") fail("publicar fotos", (await service.from("listing_photos").update({ bucket: "public" }).eq("listing_id", id)).error);
     }
     // Estado heredado (una casa activa vuelta a borrador): desde la migración editar_casa_publicada ningún propietario
     // llega a él, así que se siembra como el servicio.
+    // Rechazada: review_listing ya no rechaza (historia 27); se siembra como quedaron las de antes, con su línea en admin_actions.
+    if (spec.status === "rejected") {
+      sql(`begin; select set_config('app.allow_status','on',true);
+        update public.listings set status = 'rejected', review_note = 'Faltan fotos del baño.', reviewed_at = now(),
+          reviewed_by = (select id from public.profiles where phone = '${TEST_PHONES.admin}') where id = '${id}';
+        insert into public.admin_actions (admin_id, action, target_listing_id, reason)
+          select id, 'listing.reject', '${id}', 'Faltan fotos del baño.' from public.profiles where phone = '${TEST_PHONES.admin}';
+        commit;`);
+    }
     if (spec.status === "reopened") sql(`begin; select set_config('app.allow_status','on',true); update public.listings set status = 'draft' where id = '${id}'; commit;`);
     return { id, publicId, exact: { lat: draft.lat!, lng: draft.lng! }, photoPaths };
   }
@@ -107,6 +128,9 @@ export async function postgrestHarness(): Promise<SubscriptionHarness> {
     async setAccountActive(who, active) {
       fail("cuenta", (await service.from("profiles").update({ is_active: active }).eq("id", ids[who])).error);
     },
+    async ageAirbnbReads(listingId, ms) {
+      sql(`update public.airbnb_import_attempts set started_at = started_at - interval '${Math.round(ms)} milliseconds' where listing_id = '${listingId}';`);
+    },
     async reminders(listingId) {
       const { data, error } = await service
         .from("subscription_reminders")
@@ -124,9 +148,9 @@ export async function postgrestHarness(): Promise<SubscriptionHarness> {
       return data ? { customerRef: data.customer_ref, methodRef: data.method_ref } : null;
     },
     async setTestClock(on) {
-      const was = sql("select count(*) from vault.secrets where name = '3bstays_test_clock'") !== "0";
-      sql("delete from vault.secrets where name = '3bstays_test_clock'");
-      if (on) sql("select vault.create_secret('on', '3bstays_test_clock')");
+      const was = sql("select count(*) from vault.secrets where name = '3btico_test_clock'") !== "0";
+      sql("delete from vault.secrets where name = '3btico_test_clock'");
+      if (on) sql("select vault.create_secret('on', '3btico_test_clock')");
       return was;
     },
     async adminActions(listingId) {
@@ -160,23 +184,19 @@ export async function postgrestHarness(): Promise<SubscriptionHarness> {
       const row = { name: "listing_view", listing_public_id: publicId, page: "ficha", path: `/casa/${publicId}`, build: "prueba", created_at };
       fail("registrar visitas", (await service.from("events").insert(Array.from({ length: n }, () => row))).error);
     },
-    async recordTaps(publicId, n, daysAgo = 0) {
-      const created_at = new Date(Date.now() - daysAgo * 86_400_000).toISOString();
-      const row = { name: "whatsapp_tap", listing_public_id: publicId, page: "ficha", path: `/casa/${publicId}`, build: "prueba", created_at };
-      fail("registrar toques", (await service.from("events").insert(Array.from({ length: n }, () => row))).error);
-    },
     async seedContacts(who, n) {
       const other = who === "owner" ? "other" : "owner";
       const base = { owner_id: ids[other], status: "active" as const, title: "Contactada", description: "x", province: "Limón", whatsapp_phone: TEST_PHONES[other], capacity: 2, bedrooms: 1, bathrooms: 1, accepts_nightly: true, nightly_price_crc: 30000 };
       const created = await service.from("listings").insert(Array.from({ length: n }, (_, k) => ({ ...base, title: `Contactada ${k}` }))).select("id");
       fail("sembrar casas contactadas", created.error);
       const at = new Date(Date.now() - 3_600_000).toISOString();
-      const rows = created.data!.map((l) => ({ listing_id: l.id, client_id: ids[who], owner_id: ids[other], message: "Hola", whatsapp_phone: TEST_PHONES[other], created_at: at, updated_at: at }));
+      const rows = created.data!.map((l) => ({ listing_id: l.id, client_id: ids[who], owner_id: ids[other], whatsapp_phone: TEST_PHONES[other], created_at: at, updated_at: at }));
       fail("sembrar consultas", (await service.from("inquiries").insert(rows)).error);
     },
-    anon: createPostgrestListings(anon, { supabaseUrl: localSupabase().url }),
+    anon: afterPhotoSync(createPostgrestListings(anon, { supabaseUrl: localSupabase().url }), service),
     owner: (who) => createPostgrestOwnerListings(owners[who], { supabaseUrl: localSupabase().url, quickWrite: quick[who] }),
     async reset() {
+      await flagsOn();
       fail("vaciar casas", (await service.from("listings").delete().not("id", "is", null)).error);
       // El método de pago es de la cuenta (no se borra con las casas) y cambia la regla de aprobar: fuera en cada caso.
       fail("vaciar métodos", (await service.from("payment_methods").delete().not("owner_id", "is", null)).error);
@@ -207,24 +227,53 @@ export async function postgrestHarness(): Promise<SubscriptionHarness> {
     },
     async objects(listingId) {
       const found: { name: string; cacheControl: string | null }[] = [];
-      const walk = async (prefix: string) => {
-        const { data, error } = await service.storage.from("listings").list(prefix, { limit: 1000 });
+      // Los dos buckets (historia #69): una foto está en uno u otro según si ya se publicó.
+      const walk = async (bucket: string, prefix: string) => {
+        const { data, error } = await service.storage.from(bucket).list(prefix, { limit: 1000 });
         fail("listar Storage", error);
         for (const entry of data ?? []) {
           const name = `${prefix}/${entry.name}`;
-          if (entry.id === null) await walk(name);
+          if (entry.id === null) await walk(bucket, name);
           else found.push({ name, cacheControl: (entry.metadata?.cacheControl as string | undefined) ?? null });
         }
       };
-      await walk(listingId);
+      for (const bucket of ["listings", "listings-privadas"]) await walk(bucket, listingId);
       return found.sort((a, b) => (a.name < b.name ? -1 : 1));
     },
   };
 }
 
+/**
+ * En la app, tras aprobar o parar, el worker mueve las fotos de bucket (POST /api/fotos/sincronizar, historia #69). Aquí,
+ * antes de cada lectura pública: la sincronización de verdad (createPhotoSync) y, para las filas sembradas sin objeto en
+ * Storage, solo la anotación. Así el contrato ve lo mismo que el fake, que no tiene buckets.
+ */
+function afterPhotoSync<T extends object>(api: T, service: SupabaseClient<Database>): T {
+  const sync = createPhotoSync({ supabaseUrl: localSupabase().url, serviceKey: localSupabase().serviceKey, fetch });
+  const settle = async () => {
+    await sync.run();
+    const { data } = await service.rpc("photo_sync_pending");
+    for (const p of data ?? []) await service.rpc("set_photo_bucket", { p_kind: p.kind, p_id: p.id, p_bucket: p.to_bucket });
+  };
+  return new Proxy(api, {
+    get(target, key, receiver) {
+      const value: unknown = Reflect.get(target, key, receiver);
+      if (typeof value !== "function") return value;
+      return async (...args: unknown[]) => {
+        await settle();
+        return Reflect.apply(value, target, args);
+      };
+    },
+  });
+}
+
 /** Storage no se vacía con las filas: se recorre el bucket (casa → foto → variantes) y se borra todo. */
 async function emptyBucket(service: SupabaseClient<Database>) {
-  const bucket = service.storage.from("listings");
+  for (const id of ["listings", "listings-privadas"]) await emptyOne(service, id);
+}
+
+async function emptyOne(service: SupabaseClient<Database>, id: string) {
+  const bucket = service.storage.from(id);
   const names: string[] = [];
   const walk = async (prefix: string, depth: number) => {
     const { data } = await bucket.list(prefix, { limit: 1000 });

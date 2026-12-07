@@ -4,13 +4,25 @@ import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, writeF
 import { join, relative } from "node:path";
 import ts from "typescript";
 import { build, defineConfig, loadEnv, type Plugin } from "vite";
+import { FLAG_NAMES, parseFlags } from "./src/domain/flags";
 import { withOwnerCta } from "./src/domain/portada";
 import { launchedFor, supportNumbersCheck } from "./src/domain/support";
 import { staticHeadersBlock } from "./src/shared/security";
 import { precacheList } from "./src/sw/routes";
 
-const buildId = process.env.GITHUB_SHA?.slice(0, 12) ?? Date.now().toString(36);
 const root = import.meta.dirname;
+
+/** Feature flags (historia #58): FLAG_* del entorno del build (en CI, de las variables de GitHub del destino; en local,
+ *  de .env.local o vacías = valores iniciales). Navegador y worker salen de este mismo build, así que la ficha se
+ *  renderiza en el worker con las mismas flags que hidrata el navegador. Un valor inválido para el build. */
+const parsedFlags = parseFlags({ ...loadEnv("", root, "FLAG_"), ...process.env });
+if (!parsedFlags.ok) throw new Error(`${parsedFlags.errors.join(", ")} no es válida: use «true», «false» o déjela vacía.`);
+const flags = parsedFlags.flags;
+
+/** Las flags van en el identificador del build: con «Re-run» del despliegue (mismo commit, otra flag) también se
+ *  descarta la caché persistida de Query, que si no conservaría respuestas calculadas con las flags anteriores. */
+const flagsKey = FLAG_NAMES.map((name) => (flags[name] ? "1" : "0")).join("");
+const buildId = `${process.env.GITHUB_SHA?.slice(0, 12) ?? Date.now().toString(36)}-${flagsKey}`;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -25,7 +37,7 @@ function files(dir: string): string[] {
  */
 function serviceWorker(): Plugin {
   return {
-    name: "3bstays:service-worker",
+    name: "3btico:service-worker",
     apply: "build",
     enforce: "post",
     applyToEnvironment: (env) => env.name === "client",
@@ -60,7 +72,7 @@ function serviceWorker(): Plugin {
 function securityHeadersFile(): Plugin {
   let supabaseUrl: string | undefined;
   return {
-    name: "3bstays:security-headers",
+    name: "3btico:security-headers",
     apply: "build",
     applyToEnvironment: (env) => env.name === "client",
     configResolved(config) {
@@ -85,7 +97,7 @@ function securityHeadersFile(): Plugin {
 function portadaOwnerCta(): Plugin {
   let owners: string | undefined;
   return {
-    name: "3bstays:portada-cta",
+    name: "3btico:portada-cta",
     apply: "build",
     applyToEnvironment: (env) => env.name === "client",
     configResolved(config) {
@@ -100,7 +112,7 @@ function portadaOwnerCta(): Plugin {
 
 function supportNumbers(): Plugin {
   return {
-    name: "3bstays:support-numbers",
+    name: "3btico:support-numbers",
     apply: "build",
     applyToEnvironment: (env) => env.name === "client",
     configResolved(config) {
@@ -116,9 +128,31 @@ function supportNumbers(): Plugin {
   };
 }
 
+// Grupos de trozos con nombre (presupuestos de .size-limit.json). Cada grupo anota si casó con algún módulo, y el build
+// falla si alguno no casa: una ruta movida dejaría el grupo vacío y repartiría su código sin avisar (estructura por áreas,
+// 2026-11-22: los grupos aún nombraban client/screens/ y sumaban 6 KB al JS inicial medido).
+const groupHits = new Set<string>();
+const GROUP_NAMES: string[] = [];
+function group(name: string, test: RegExp, options: { includeDependenciesRecursively?: boolean } = {}) {
+  GROUP_NAMES.push(name);
+  return { name, ...options, test: (id: string) => { const hit = test.test(id); if (hit) groupHits.add(name); return hit; } };
+}
+
+function chunkGroupsMatch(): Plugin {
+  return {
+    name: "chunk-groups-match",
+    apply: "build",
+    applyToEnvironment: (env) => env.name === "client",
+    generateBundle() {
+      const empty = GROUP_NAMES.filter((name) => !groupHits.has(name));
+      if (empty.length) throw new Error(`Grupos de trozos sin ningún módulo (¿ruta movida?): ${empty.join(", ")}. Revise codeSplitting en vite.config.ts.`);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), cloudflare(), serviceWorker(), securityHeadersFile(), supportNumbers(), portadaOwnerCta()],
-  define: { __BUILD_ID__: JSON.stringify(buildId) },
+  plugins: [react(), cloudflare(), serviceWorker(), securityHeadersFile(), supportNumbers(), portadaOwnerCta(), chunkGroupsMatch()],
+  define: { __BUILD_ID__: JSON.stringify(buildId), __FLAGS__: JSON.stringify(flags) },
   // zod/mini en su propio trozo (zod-*): ya no va en el JS inicial (filters.ts se lee a mano) y lo comparten el asistente
   // de publicar y la edición; sin el grupo se pegaría a step-forms-* y las reglas de los formularios medirían 5 KB más.
   environments: {
@@ -127,15 +161,25 @@ export default defineConfig({
         ? "assets/edit-label-[hash].js"
         : "assets/[name]-[hash].js",
       codeSplitting: { groups: [
-      { name: "zod", test: /[\\/]node_modules[\\/]zod[\\/]/ },
-      // Calendario usa API/fila; gestión y exportación mantienen entradas separadas para no adelantar sus pantallas.
-      // Los tres grupos cuentan en airbnb-*.js del presupuesto existente.
-      { name: "airbnb", test: /[\\/]src[\\/]client[\\/](?:airbnb\.ts|airbnb-calendar-row\.tsx)$/, includeDependenciesRecursively: false },
-      { name: "airbnb-management", test: /[\\/]src[\\/]client[\\/]screens[\\/]airbnb\.tsx$/, includeDependenciesRecursively: false },
-      { name: "airbnb-export", test: /[\\/]src[\\/]client[\\/]screens[\\/]ical-export-card\.tsx$/, includeDependenciesRecursively: false },
-      { name: "cuenta", test: /[\\/]src[\\/](?:client[\\/](?:screens[\\/]cuenta(?:-(?:navigation|codigo|lista|ayuda|profile))?|sign-in)\.tsx|client[\\/](?:turnstile|token-gate|support)\.ts|shared[\\/](?:timeout|security)\.ts)$/, includeDependenciesRecursively: false },
-      { name: "propietario", test: /[\\/]src[\\/](?:client[\\/](?:screens[\\/]propietario\.tsx|owner-ui\.tsx|editor-query\.ts|editor-status\.tsx|house-card\.tsx)|domain[\\/]navigation\.ts)$/, includeDependenciesRecursively: false },
-      { name: "admin", test: /(?:[\\/]src[\\/](?:client[\\/](?:screens[\\/]admin(?:-(?:anuncios|casas|codigo|edicion|revision|review-details|shared))?\.tsx|admin\.ts)|domain[\\/](?:admin-houses|owner-notice)\.ts)|[\\/]@tanstack[\\/]react-query[\\/]build[\\/]modern[\\/]useMutationState\.js)$/, includeDependenciesRecursively: false },
+      // Lo común que pide el marco de la app y también las pantallas diferidas (cabecera, contador de consultas, claves de
+      // consultas): un solo trozo en vez de tres, que pesaban 0,6 KB más en el JS inicial (estructura por áreas, 2026-11-22).
+      // También el catálogo de la cabecera y domain/plural (los textos con plural del marco y de Favoritos), que si no salían
+      // en trozos propios (estructura por áreas, paso 3).
+      group("marco", /[\\/]src[\\/](?:client[\\/](?:comun[\\/](?:screen-header\.tsx|copy[\\/]screen-header\.ts|listing-keys\.ts)|propietario[\\/]inquiries\.ts)|domain[\\/]plural\.ts)$/, { includeDependenciesRecursively: false }),
+      // Los ganchos de estado del router en un trozo, como antes de repartir client/ por áreas: rolldown los partía en tres
+      // (useMatch, useSelector, useLocation) y el JS inicial pagaba 0,3 KB más (estructura por áreas, 2026-11-22).
+      group("useMatch", /[\\/]node_modules[\\/](?:use-sync-external-store[\\/]|@tanstack[\\/]react-store[\\/]dist[\\/]useSelector\.js$|@tanstack[\\/]react-router[\\/]dist[\\/]esm[\\/](?:useMatch|useLocation)\.js$)/, { includeDependenciesRecursively: false }),
+      group("zod", /[\\/]node_modules[\\/]zod[\\/]/),
+      // El calendario de rango en su trozo (lo comparten la búsqueda, la hoja de contacto y «Marcar una reserva»; cuenta en
+      // sus presupuestos): sin el grupo, se juntaba con el contador común (historia 07, paso 4).
+      group("range-calendar", /[\\/]src[\\/]shared[\\/]range-calendar\.tsx$/, { includeDependenciesRecursively: false }),
+      // Calendario carga API/fila. La gestión diferida carga también su tarjeta de exportación.
+      // Ambos grupos cuentan en airbnb-*.js del presupuesto existente.
+      group("airbnb", /[\\/]src[\\/]client[\\/]propietario[\\/]calendario[\\/](?:airbnb-queries\.ts|airbnb-calendar-row\.tsx|copy[\\/]airbnb-row\.ts)$/, { includeDependenciesRecursively: false }),
+      group("airbnb-management", /[\\/]src[\\/]client[\\/]propietario[\\/]calendario[\\/](?:(?:airbnb|ical-export-card)\.tsx|copy[\\/](?:airbnb|ical-export)\.ts)$/, { includeDependenciesRecursively: false }),
+      group("cuenta", /[\\/]src[\\/](?:client[\\/](?:cuenta[\\/]cuenta(?:-(?:navigation|codigo|lista|ayuda|profile))?|comun[\\/]sign-in)\.tsx|client[\\/](?:comun[\\/]copy[\\/]sign-in|cuenta[\\/]copy[\\/]account)\.ts|client[\\/](?:comun[\\/](?:turnstile|token-gate)|cuenta[\\/]support)\.ts|shared[\\/](?:timeout|security)\.ts)$/, { includeDependenciesRecursively: false }),
+      group("propietario", /[\\/]src[\\/](?:client[\\/]propietario[\\/](?:propietario\.tsx|owner-ui\.tsx|editor-query\.ts|editor-status\.tsx|house-card\.tsx|copy[\\/]owner\.ts)|domain[\\/]navigation\.ts)$/, { includeDependenciesRecursively: false }),
+      group("admin", /(?:[\\/]src[\\/](?:client[\\/]admin[\\/](?:admin(?:-(?:anuncios|casas|codigo|edicion|revision|review-details|shared))?\.tsx|admin-queries\.ts|copy[\\/]admin\.ts)|domain[\\/](?:admin-houses|owner-notice)\.ts)|[\\/]@tanstack[\\/]react-query[\\/]build[\\/]modern[\\/]useMutationState\.js)$/, { includeDependenciesRecursively: false }),
     ] } } } } },
   },
   // La base local (Docker) llama a /_purge del preview por host.docker.internal (pg_net, tests/e2e/frescura.spec.ts).

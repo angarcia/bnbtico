@@ -9,7 +9,7 @@ const script = fileURLToPath(new URL("../../scripts/deploy-target.mjs", import.m
 const workflow = readFileSync(new URL("../../../../.github/workflows/app.yml", import.meta.url), "utf8");
 const temporary: string[] = [];
 const fixture = () => {
-  const dir = mkdtempSync(join(tmpdir(), "3bstays-deploy-test-"));
+  const dir = mkdtempSync(join(tmpdir(), "3btico-deploy-test-"));
   temporary.push(dir);
   return dir;
 };
@@ -22,12 +22,12 @@ const step = (name: string) => {
 };
 
 describe("destino de despliegue", () => {
-  function select(eventName: string, ref: string, head = "", base = "", repo = "3bstays/app") {
+  function select(eventName: string, ref: string, head = "", base = "", repo = "3btico/app") {
     const dir = fixture();
     const event = join(dir, "event.json");
     const output = join(dir, "output");
     writeFileSync(event, JSON.stringify({ pull_request: { head: { ref: head, repo: { full_name: repo } }, base: { ref: base } } }));
-    const result = run(["select"], { GITHUB_EVENT_NAME: eventName, GITHUB_REF: ref, GITHUB_REPOSITORY: "3bstays/app", GITHUB_EVENT_PATH: event, GITHUB_OUTPUT: output });
+    const result = run(["select"], { GITHUB_EVENT_NAME: eventName, GITHUB_REF: ref, GITHUB_REPOSITORY: "3btico/app", GITHUB_EVENT_PATH: event, GITHUB_OUTPUT: output });
     expect(result.status, result.stderr).toBe(0);
     return Object.fromEntries(readFileSync(output, "utf8").trim().split("\n").map((line) => line.split("=")));
   }
@@ -75,23 +75,27 @@ describe("destino de despliegue", () => {
     expect(selection.publish).toBe("none");
   });
 
-  it.each(["2", "3"])("dispatch con %s shards solo verifica", (shards) => {
+  it.each([
+    ["refs/heads/refactor/limpieza-segura", {}],
+    ["refs/heads/develop", null],
+    ["refs/heads/ci-minutos-actions", {}],
+  ])("dispatch sin opciones en %s solo verifica, en cualquier rama", (ref, inputs) => {
     const dir = fixture();
     const event = join(dir, "event.json");
     const output = join(dir, "output");
-    writeFileSync(event, JSON.stringify({ inputs: { shards } }));
-    const result = run(["select"], { GITHUB_EVENT_NAME: "workflow_dispatch", GITHUB_REF: "refs/heads/refactor/limpieza-segura", GITHUB_EVENT_PATH: event, GITHUB_OUTPUT: output });
+    writeFileSync(event, JSON.stringify({ inputs }));
+    const result = run(["select"], { GITHUB_EVENT_NAME: "workflow_dispatch", GITHUB_REF: ref, GITHUB_EVENT_PATH: event, GITHUB_OUTPUT: output });
     expect(result.status, result.stderr).toBe(0);
     expect(readFileSync(output, "utf8")).toBe("environment=\nbuild=false\npublish=none\n");
   });
 
   it.each([
-    ["refs/heads/main", {}],
-    ["refs/heads/main", { shards: "1" }],
-    ["refs/heads/main", { shards: "4" }],
-    ["refs/heads/main", { shards: "2", publish: "deploy" }],
-    ["refs/heads/desconocida", { shards: "2" }],
-    ["refs/tags/main", { shards: "3" }],
+    ["refs/heads/main", { shards: "2" }],
+    ["refs/heads/main", { publish: "deploy" }],
+    ["refs/heads/desconocida", { environment: "production" }],
+    ["refs/heads/", {}],
+    ["refs/tags/main", {}],
+    ["refs/pull/5/merge", {}],
   ])("rechaza dispatch desconocido %s %j antes de emitir permisos", (ref, inputs) => {
     const dir = fixture();
     const event = join(dir, "event.json");
@@ -106,21 +110,21 @@ describe("destino de despliegue", () => {
 describe("validación de la configuración generada y secretos", () => {
   const configs = {
     refactor: {
-      name: "3bstays-refactor", targetEnvironment: "refactor",
-      routes: [{ pattern: "refactor.3bstays.com", custom_domain: true }],
+      name: "3btico-refactor", targetEnvironment: "refactor",
+      routes: [{ pattern: "refactor.3btico.com", custom_domain: true }],
       workers_dev: false, preview_urls: false, triggers: { crons: [] },
       vars: { ENVIRONMENT: "pruebas", SUPABASE_URL: "https://bpxiggdzgzolcazaaboj.supabase.co", LISTING_CACHE: "no-store" },
     },
     pruebas: {
-      name: "3bstays-pruebas", targetEnvironment: "pruebas",
-      routes: [{ pattern: "pruebas.3bstays.com", custom_domain: true }],
-      workers_dev: true, preview_urls: true, triggers: { crons: ["17 * * * *"] },
+      name: "3btico-pruebas", targetEnvironment: "pruebas",
+      routes: [{ pattern: "pruebas.3btico.com", custom_domain: true }],
+      workers_dev: true, preview_urls: true, triggers: { crons: ["17 * * * *", "17 */3 * * *"] },
       vars: { ENVIRONMENT: "pruebas" },
     },
     production: {
-      name: "3bstays-production", targetEnvironment: "production",
-      routes: [{ pattern: "3bstays.com", custom_domain: true }],
-      workers_dev: false, preview_urls: false, triggers: { crons: ["17 * * * *"] },
+      name: "3btico-production", targetEnvironment: "production",
+      routes: [{ pattern: "3btico.com", custom_domain: true }],
+      workers_dev: false, preview_urls: false, triggers: { crons: ["17 * * * *", "17 */3 * * *"] },
       vars: { ENVIRONMENT: "production", LAUNCHED: "false" },
     },
   };
@@ -136,9 +140,19 @@ describe("validación de la configuración generada y secretos", () => {
   });
 
   it.each([
-    { name: "3bstays-pruebas" },
+    ["pruebas", "pruebas.3bstays.com"],
+    ["production", "3bstays.com"],
+    ["refactor", "refactor.3bstays.com"],
+  ] as const)("rechaza el dominio anterior en %s", (target, pattern) => {
+    const result = validate(target, { ...configs[target], routes: [{ pattern, custom_domain: true }] });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("Configuración de destino incorrecta: routes.");
+  });
+
+  it.each([
+    { name: "3btico-pruebas" },
     { targetEnvironment: "pruebas" },
-    { routes: [{ pattern: "pruebas.3bstays.com", custom_domain: true }] },
+    { routes: [{ pattern: "pruebas.3btico.com", custom_domain: true }] },
     { routes: [] },
     { workers_dev: true },
     { preview_urls: true },
@@ -159,13 +173,13 @@ describe("validación de la configuración generada y secretos", () => {
     expect(run(["validate", join(fixture(), "ausente")], { DEPLOY_ENV: "refactor" }).status).not.toBe(0);
   });
 
-  // Portada en 3bstays.com (decisión 2026-11-11): producción solo con su dominio, ni otro ni ninguno.
-  it("producción solo con la ruta 3bstays.com", () => {
+  // Portada en 3btico.com (decisión 2026-11-11): producción solo con su dominio, ni otro ni ninguno.
+  it("producción solo con la ruta 3btico.com", () => {
     expect(validate("production", configs.production).status).toBe(0);
     const { routes: _sinRuta, ...sinRuta } = configs.production;
     expect(validate("production", sinRuta).status).not.toBe(0);
-    expect(validate("production", { ...configs.production, routes: [{ pattern: "pruebas.3bstays.com", custom_domain: true }] }).status).not.toBe(0);
-    expect(validate("production", { ...configs.production, routes: [{ pattern: "3bstays.com", custom_domain: true }, { pattern: "otro.com", custom_domain: true }] }).status).not.toBe(0);
+    expect(validate("production", { ...configs.production, routes: [{ pattern: "pruebas.3btico.com", custom_domain: true }] }).status).not.toBe(0);
+    expect(validate("production", { ...configs.production, routes: [{ pattern: "3btico.com", custom_domain: true }, { pattern: "otro.com", custom_domain: true }] }).status).not.toBe(0);
   });
 
   it("escribe solo anon aunque existan otros secretos, sin imprimir valores", () => {
@@ -203,7 +217,7 @@ describe("workflow · aislamiento y puertas", () => {
     expect(step("Desplegar")).toContain("if: steps.target.outputs.publish == 'deploy' && steps.target-check.outcome == 'success'");
     expect(step("Versión de vista previa")).toContain("if: steps.target.outputs.publish == 'preview' && steps.target-check.outcome == 'success'");
     for (const name of ["Desplegar", "Versión de vista previa"]) {
-      expect(step(name)).toContain("--config dist/3bstays/wrangler.json");
+      expect(step(name)).toContain("--config dist/3btico/wrangler.json");
       expect(step(name)).not.toContain("always()");
     }
   });
@@ -232,7 +246,7 @@ describe("workflow · aislamiento y puertas", () => {
     expect(check).toContain("id: target-check");
     expect(check).toContain("if: steps.target.outputs.build == 'true'");
     expect(check).toContain("DEPLOY_ENV: ${{ steps.target.outputs.environment }}");
-    expect(check).toContain("node scripts/deploy-target.mjs validate dist/3bstays/wrangler.json");
+    expect(check).toContain("node scripts/deploy-target.mjs validate dist/3btico/wrangler.json");
     for (const name of ["Tipos", "Pruebas unitarias", "Tipos de la base al día con las migraciones", "Pruebas de base (contrato contra PostgREST)", "Ficha real, hidratación y shell (Pixel 7)", "Puerta de Lighthouse (LCP ficha < 2,0 s, shell instalado < 2,5 s)", "Puerta de tamaño (zona privada < 160 KB gz)"]) {
       expect(step(name)).not.toMatch(/if:|continue-on-error/);
       expect(workflow.indexOf(`- name: ${name}\n`)).toBeLessThan(workflow.indexOf("- name: Desplegar\n"));
@@ -241,5 +255,112 @@ describe("workflow · aislamiento y puertas", () => {
     for (const name of ["Desplegar", "Versión de vista previa"]) {
       expect(step(name)).toContain("steps.freshness-publish.outcome == 'success'");
     }
+  });
+});
+
+describe("intervalo de Airbnb al desplegar (2026-11-17)", () => {
+  const base = {
+    pruebas: { name: "3btico-pruebas", targetEnvironment: "pruebas", routes: [{ pattern: "pruebas.3btico.com", custom_domain: true }], workers_dev: true, preview_urls: true, triggers: { crons: ["17 * * * *", "17 */3 * * *"] }, vars: { ENVIRONMENT: "pruebas" } },
+    production: { name: "3btico-production", targetEnvironment: "production", routes: [{ pattern: "3btico.com", custom_domain: true }], workers_dev: false, preview_urls: false, triggers: { crons: ["17 * * * *", "17 */3 * * *"] }, vars: { ENVIRONMENT: "production", LAUNCHED: "false" } },
+    refactor: { name: "3btico-refactor", targetEnvironment: "refactor", routes: [{ pattern: "refactor.3btico.com", custom_domain: true }], workers_dev: false, preview_urls: false, triggers: { crons: [] }, vars: { ENVIRONMENT: "pruebas", SUPABASE_URL: "https://bpxiggdzgzolcazaaboj.supabase.co", LISTING_CACHE: "no-store" } },
+  };
+  function schedule(target: keyof typeof base, minutes?: string) {
+    const file = join(fixture(), "wrangler.json");
+    writeFileSync(file, JSON.stringify(base[target]));
+    const result = run(["schedule", file], { DEPLOY_ENV: target, ...(minutes === undefined ? {} : { AIRBNB_SYNC_MINUTES: minutes }) });
+    const config = JSON.parse(readFileSync(file, "utf8"));
+    const check = run(["validate", file], { DEPLOY_ENV: target, VITE_SUPABASE_URL: "https://bpxiggdzgzolcazaaboj.supabase.co" });
+    return { result, config, check };
+  }
+
+  it.each([
+    ["pruebas", undefined, ["17 * * * *", "17 */3 * * *"], "180"],
+    ["pruebas", "", ["17 * * * *", "17 */3 * * *"], "180"],
+    ["pruebas", "5", ["17 * * * *", "*/5 * * * *"], "5"],
+    ["pruebas", "1440", ["17 * * * *", "17 0 * * *"], "1440"],
+    ["production", "60", ["17 * * * *"], "60"],
+    ["production", "360", ["17 * * * *", "17 */6 * * *"], "360"],
+  ] as const)("%s con %s minutos → %j", (target, minutes, crons, value) => {
+    const { result, config, check } = schedule(target, minutes);
+    expect(result.status, result.stderr).toBe(0);
+    expect(config.triggers).toEqual({ crons });
+    expect(config.vars.AIRBNB_SYNC_MINUTES).toBe(value);
+    expect(check.status, check.stderr).toBe(0);
+  });
+
+  it.each([
+    ["production", "5", "AIRBNB_SYNC_MINUTES_PRODUCCION"],
+    ["production", "30", "AIRBNB_SYNC_MINUTES_PRODUCCION"],
+    ["pruebas", "7", "AIRBNB_SYNC_MINUTES_PRUEBAS"],
+    ["pruebas", "abc", "AIRBNB_SYNC_MINUTES_PRUEBAS"],
+    ["pruebas", "2880", "AIRBNB_SYNC_MINUTES_PRUEBAS"],
+  ] as const)("%s rechaza %s minutos con un mensaje y no toca la configuración", (target, minutes, variable) => {
+    const { result, config } = schedule(target, minutes);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(variable);
+    expect(config).toEqual(base[target]);
+  });
+
+  it("el refactor no tiene crons y no cambia", () => {
+    const { result, config, check } = schedule("refactor", "5");
+    expect(result.status, result.stderr).toBe(0);
+    expect(config).toEqual(base.refactor);
+    expect(check.status, check.stderr).toBe(0);
+  });
+
+  it("la validación rechaza un cron que no corresponde a los minutos", () => {
+    const file = join(fixture(), "wrangler.json");
+    writeFileSync(file, JSON.stringify({ ...base.pruebas, vars: { ENVIRONMENT: "pruebas", AIRBNB_SYNC_MINUTES: "5" } }));
+    const check = run(["validate", file], { DEPLOY_ENV: "pruebas" });
+    expect(check.status).not.toBe(0);
+    expect(check.stderr).toContain("triggers");
+  });
+});
+
+describe("límites manuales de Airbnb al desplegar (2026-11-17)", () => {
+  const limits = (env: Record<string, string>) => run(["limits"], env);
+
+  it.each([
+    ["pruebas", {}, "espera 15 min, 10 al día"],
+    ["pruebas", { AIRBNB_MANUAL_WAIT_MINUTES: "5", AIRBNB_MANUAL_PER_DAY: "50" }, "espera 5 min, 50 al día"],
+    ["production", { AIRBNB_MANUAL_WAIT_MINUTES: "60", AIRBNB_MANUAL_PER_DAY: "1" }, "espera 60 min, 1 al día"],
+  ] as const)("%s acepta %j", (target, env, text) => {
+    const result = limits({ DEPLOY_ENV: target, ...env });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain(text);
+  });
+
+  it.each([
+    ["pruebas", { AIRBNB_MANUAL_WAIT_MINUTES: "0" }, "AIRBNB_MANUAL_WAIT_MINUTES_PRUEBAS"],
+    ["pruebas", { AIRBNB_MANUAL_WAIT_MINUTES: "61" }, "AIRBNB_MANUAL_WAIT_MINUTES_PRUEBAS"],
+    ["production", { AIRBNB_MANUAL_PER_DAY: "51" }, "AIRBNB_MANUAL_PER_DAY_PRODUCCION"],
+    ["production", { AIRBNB_MANUAL_PER_DAY: "diez" }, "AIRBNB_MANUAL_PER_DAY_PRODUCCION"],
+  ] as const)("%s rechaza %j nombrando la variable", (target, env, variable) => {
+    const result = limits({ DEPLOY_ENV: target, ...env });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(variable);
+  });
+
+  it("en pruebas los escribe con la clave de servicio; en producción solo valida", async () => {
+    const { createServer } = await import("node:http");
+    const { spawn } = await import("node:child_process");
+    const seen: { url?: string; auth?: string; body: string }[] = [];
+    const server = createServer((req, res) => {
+      let body = "";
+      req.on("data", (c) => (body += c));
+      req.on("end", () => { seen.push({ url: req.url, auth: req.headers.authorization, body }); res.writeHead(204).end(); });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+    const address = server.address();
+    const port = typeof address === "object" && address ? address.port : 0;
+    const exec = (env: Record<string, string>) => new Promise<number>((resolve) => {
+      spawn(process.execPath, [script, "limits"], { env: { ...env, SUPABASE_URL: `http://127.0.0.1:${port}`, SUPABASE_SERVICE_ROLE_KEY: "clave-de-prueba" }, stdio: "ignore" })
+        .on("exit", (code) => resolve(code ?? 1));
+    });
+    try {
+      expect(await exec({ DEPLOY_ENV: "pruebas", AIRBNB_MANUAL_WAIT_MINUTES: "5", AIRBNB_MANUAL_PER_DAY: "3" })).toBe(0);
+      expect(await exec({ DEPLOY_ENV: "production", AIRBNB_MANUAL_WAIT_MINUTES: "20" })).toBe(0);
+    } finally { server.close(); }
+    expect(seen).toEqual([{ url: "/rest/v1/rpc/set_airbnb_manual_limits", auth: "Bearer clave-de-prueba", body: JSON.stringify({ p_wait_minutes: 5, p_per_day: 3 }) }]);
   });
 });

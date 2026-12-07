@@ -12,7 +12,7 @@ Cloudflare R2 con GitHub Actions (`.github/workflows/backup.yml`, workflow «cop
   migraciones del repositorio reconstruyen esquema, RLS, grants y funciones.
 - Comprueba que la copia tiene más de 10 tablas con datos, la sube a `r2://<R2_BUCKET>/<BACKUP_PREFIX>/<prefijo>-AAAA-MM-DD.dump`,
   comprueba el tamaño en R2 y borra las copias de más de **30 días** de ese prefijo (por la fecha del nombre).
-- Sin los secretos, el job termina en verde con un aviso «Copia omitida: faltan secretos …» en el resumen.
+- Sin los secretos, el job termina en verde con un aviso «Copia omitida: faltan secretos …» en el resumen. Hoy es así a propósito: sin copias mientras solo haya datos de prueba; los pasos para activarla están en `docs/antes-de-produccion.md`.
 
 ## Secretos y variables de GitHub
 
@@ -22,7 +22,7 @@ Cloudflare R2 con GitHub Actions (`.github/workflows/backup.yml`, workflow «cop
 | `R2_ACCOUNT_ID` | secreto | Id de la cuenta de Cloudflare (endpoint `https://<id>.r2.cloudflarestorage.com`). |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secretos | Token de API de R2 con «Object Read & Write» limitado al bucket de copias. |
 | `R2_BUCKET` | variable (opcional) | Bucket; por defecto `bnbtico-copias`. Privado. |
-| `BACKUP_PREFIX` | variable (opcional) | Carpeta y prefijo del archivo; por defecto `bnbtico-pruebas`. Al cortar a producción: `3bstays-prod` (y `SUPABASE_DB_URL` del proyecto de producción). |
+| `BACKUP_PREFIX` | variable (opcional) | Carpeta y prefijo del archivo; por defecto `bnbtico-pruebas`. Al cortar a producción: `3btico-prod` (y `SUPABASE_DB_URL` del proyecto de producción). |
 
 Opcional además: una regla de ciclo de vida en el bucket (R2 → bucket → Settings → Object lifecycle rules → borrar a los 31 días) como segunda red por si el job deja de correr.
 

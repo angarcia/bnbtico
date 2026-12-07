@@ -55,7 +55,7 @@ describe("barra de la ficha en el servidor", () => {
     const l = listing({ acceptsMonthly: true, monthlyPriceCrc: 650000 });
     const html = renderToString(
       <Providers>
-        <ListingPage listing={l} base="https://3bstays.com" />
+        <ListingPage listing={l} base="https://3btico.com" />
       </Providers>,
     );
     expect(html).toContain(`data-testid="main-price"><span class="price-fig">${formatCRC(85000)}`);
@@ -64,7 +64,10 @@ describe("barra de la ficha en el servidor", () => {
     // precio al mes, en la casilla «Alquiler mensual» (ronda de Ana 2 nov, ticket 08).
     expect(html).not.toContain("Mensual:");
     expect(html).not.toContain('data-testid="monthly-usd"');
-    expect(html).toContain(`<span>Alquiler mensual</span><small>${formatCRC(650000)} / mes</small>`);
+    const monthly = html.replaceAll("<!-- -->", "").match(/<small class="listing-monthly" data-currency="CRC">([\s\S]*?)<\/small>/)?.[1];
+    expect(html).toContain("<span>Alquiler mensual</span>");
+    expect(monthly).toContain(`<span class="listing-monthly-crc">${formatCRC(650000)} / mes</span>`);
+    expect(monthly).toContain(`<span class="listing-monthly-usd">≈ ${formatUSD(650000, FX_INITIAL.crcPerUsd)} / mes</span>`);
     expect(html).toContain("Precios orientativos: el precio final lo acuerda con el anfitrión.");
     expect(html).not.toContain("currency-switch");
     expect(html).not.toContain("orientativo</span>");
@@ -73,7 +76,7 @@ describe("barra de la ficha en el servidor", () => {
   it("una casa no disponible lleva la nota también", () => {
     const html = renderToString(
       <Providers>
-        <ListingPage listing={listing({ available: false })} base="https://3bstays.com" />
+        <ListingPage listing={listing({ available: false })} base="https://3btico.com" />
       </Providers>,
     );
     expect(html).toContain("No disponible por ahora");
@@ -83,7 +86,7 @@ describe("barra de la ficha en el servidor", () => {
   it("la vista previa del borrador no lleva selector", () => {
     const html = renderToString(
       <Providers>
-        <ListingPage listing={listing()} base="https://3bstays.com" preview />
+        <ListingPage listing={listing()} base="https://3btico.com" preview />
       </Providers>,
     );
     expect(html).not.toContain("currency-switch");

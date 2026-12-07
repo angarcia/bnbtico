@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "./helpers/test";
 import type { Seeded, SubscriptionHarness } from "../contract/harness";
 import { totp } from "../contract/totp";
-import { HOUSE_BADGES, adminHouseLine } from "../../src/domain/admin-houses";
+import { adminHouseLine } from "../../src/domain/admin-houses";
+import { statusLabel } from "../../src/domain/status-label";
 import { FIELD_TITLES } from "../../src/domain/edit";
 import { costaRicaToday } from "../../src/domain/inquiry";
 import type { ListingStatus } from "../../src/domain/listing";
@@ -136,11 +137,11 @@ test("el admin ve sus casas por estado con su línea de suscripción, filtra por
   await expect(row(active)).toContainText(`${active.publicId} · ${h.ownerName("owner")} · Cocles`);
   await expect(row(active)).toContainText(await expectedLine(active, "active"));
   await expect(row(active)).toContainText(/Gratis hasta \d{1,2} [a-z]{3} \d{4}/);
-  await expect(row(active).locator(".badge")).toHaveText(HOUSE_BADGES.active.label);
+  await expect(row(active).locator(".badge")).toHaveText(statusLabel("active").text);
   await expect(row(due)).toContainText(`${due.publicId} · ${otherName} · Manzanillo`);
   await expect(row(due)).toContainText(await expectedLine(due, "payment_due"));
   await expect(row(due)).toContainText(/Oferta vencida el \d{1,2} [a-z]{3}.* · sin método de pago/);
-  await expect(row(due).locator(".badge")).toHaveText("Por pagar");
+  await expect(row(due).locator(".badge")).toHaveText("Pendiente de pago");
   await expect(row(due).locator(".badge")).toHaveCSS("background-color", "rgb(251, 232, 194)");
   await expect(row(stopped)).toContainText(await expectedLine(stopped, "inactive"));
   await expect(row(stopped)).toContainText(/Parada por el anfitrión el \d{1,2} [a-z]{3}/);
@@ -211,7 +212,7 @@ test("una casa recién aprobada aparece en Activas y el recuento sube; quien no 
   await page.evaluate(() => localStorage.clear());
   await injectSession(page, "owner");
   await page.goto("/admin/casas");
-  await expect(page.getByRole("heading", { name: "Esta sección es solo para el equipo de 3bstays" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Esta sección es solo para el equipo de 3btico" })).toBeVisible();
   await expect(page.locator(".house-row")).toHaveCount(0);
 });
 
@@ -220,7 +221,7 @@ const cleanIndexedDb = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<void>((resolve) => {
-        const req = indexedDB.deleteDatabase("3bstays");
+        const req = indexedDB.deleteDatabase("3btico");
         req.onsuccess = req.onerror = req.onblocked = () => resolve();
       }),
   );
@@ -249,7 +250,7 @@ async function openSheet(page: Page, title: string) {
   return sheet;
 }
 
-test("pausar: el enlace da 410 y sale de Explorar; el propietario ve «Pausada por 3bstays» con el motivo y la sigue editando; el admin la reanuda", async ({ page, request }) => {
+test("pausar: el enlace da 410 y sale de Explorar; el propietario ve «Pausada por 3btico» con el motivo y la sigue editando; el admin la reanuda", async ({ page, request }) => {
   const tag = `P${Date.now().toString(36)}`;
   const title = `Casa Pausable ${tag}`;
   const house = await h.seed({ status: "active", draft: { title } });
@@ -270,12 +271,15 @@ test("pausar: el enlace da 410 y sale de Explorar; el propietario ve «Pausada p
   await sheet.getByLabel("Motivo (lo verá el anfitrión)").fill(reason);
   await sheet.getByRole("button", { name: "Pausar casa" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Casa pausada" })).toBeVisible();
+  // El aviso se ve por encima de la hoja, que sigue abierta (historia 07, paso 3: `--z-toast`).
+  const toastBox = (await page.locator(".toast").boundingBox())!;
+  expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest(".toast"), { x: toastBox.x + toastBox.width / 2, y: toastBox.y + toastBox.height / 2 })).toBe(true);
   // La hoja sigue abierta con el botón para avisar al propietario por WhatsApp (sin abrirlo: se comprueba el enlace).
   await expect(sheet.getByTestId("hold-note")).toContainText(reason);
   const notice = sheet.getByTestId("notice-link");
   const ownerFirstName = firstName(h.ownerName("owner"));
   await expect(notice).toHaveText(`Avisar a ${ownerFirstName} por WhatsApp`);
-  const text = `Hola, ${ownerFirstName}. Le escribimos de 3bstays: su casa «${title}» está pausada en 3bstays: ${reason.replace(/\.$/, "")}. Puede seguir editándola desde Mis casas; cuando todo esté en orden, la reanudamos.`;
+  const text = `Hola, ${ownerFirstName}. Le escribimos de 3btico: su casa «${title}» está pausada en 3btico: ${reason.replace(/\.$/, "")}. Puede seguir editándola desde Mis casas; cuando todo esté en orden, la reanudamos.`;
   await expect(notice).toHaveAttribute("href", `https://wa.me/50687770001?text=${encodeURIComponent(text)}`);
   await sheet.getByRole("button", { name: "Cerrar" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -300,12 +304,12 @@ test("pausar: el enlace da 410 y sale de Explorar; el propietario ve «Pausada p
   await asOwner(page);
   await fresh(page, "/propietario/casas");
   const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
-  await expect(card.getByTestId("card-label")).toHaveText("Pausada por 3bstays");
+  await expect(card.getByTestId("card-label")).toHaveText("Pausada por 3btico");
   await expect(card.getByTestId("hold-note")).toContainText(reason);
   await card.getByRole("link", { name: title }).click();
-  await expect(page.getByTestId("hold-notice")).toContainText("Pausada por 3bstays");
+  await expect(page.getByTestId("hold-notice")).toContainText("Pausada por 3btico");
   await expect(page.getByTestId("hold-reason")).toHaveText(reason);
-  await expect(page.getByRole("link", { name: "Escribir a 3bstays" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Escribir a 3btico" })).toHaveCount(0);
   await page.screenshot({ path: "test-results/propietario-casa-pausada.png", fullPage: true });
   await page.goto(`/propietario/casas/${house.id}/editar/capacidad`);
   await expect(page).toHaveURL(new RegExp(`/editar/capacidad$`));
@@ -325,7 +329,7 @@ test("pausar: el enlace da 410 y sale de Explorar; el propietario ve «Pausada p
   expect((await h.owner("owner").getOwn(house.id))?.adminHold).toBeNull();
 });
 
-test("bloquear: el propietario ve «Bloqueada por 3bstays» con el motivo y «Escribir a 3bstays», no puede editarla y su suscripción se para", async ({ page, request }) => {
+test("bloquear: el propietario ve «Bloqueada por 3btico» con el motivo y «Escribir a 3btico», no puede editarla y su suscripción se para", async ({ page, request }) => {
   const tag = `B${Date.now().toString(36)}`;
   const title = `Casa Bloqueable ${tag}`;
   const house = await h.seed({ status: "active", draft: { title } });
@@ -339,7 +343,7 @@ test("bloquear: el propietario ve «Bloqueada por 3bstays» con el motivo y «Es
   await sheet.getByLabel("Motivo (lo verá el anfitrión)").fill(reason);
   await sheet.getByRole("button", { name: "Bloquear casa" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Casa bloqueada" })).toBeVisible();
-  await expect(sheet.getByTestId("notice-link")).toHaveAttribute("href", /^https:\/\/wa\.me\/50687770001\?text=.*bloqueada%20en%203bstays/);
+  await expect(sheet.getByTestId("notice-link")).toHaveAttribute("href", /^https:\/\/wa\.me\/50687770001\?text=.*bloqueada%20en%203btico/);
   await sheet.getByRole("button", { name: "Cerrar" }).click();
   await expect(chip(page, "Bloqueadas")).toHaveText(`Bloqueadas · ${bloqueadas + 1}`);
   const rowEl = page.locator(".house-row").filter({ hasText: house.publicId });
@@ -350,18 +354,18 @@ test("bloquear: el propietario ve «Bloqueada por 3bstays» con el motivo y «Es
   await asOwner(page);
   await fresh(page, "/propietario/casas");
   const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
-  await expect(card.getByTestId("card-label")).toHaveText("Bloqueada por 3bstays");
+  await expect(card.getByTestId("card-label")).toHaveText("Bloqueada por 3btico");
   await expect(card.getByTestId("hold-note")).toContainText(reason);
   await expect(card.getByRole("link", { name: "Compartir ficha" })).toHaveCount(0);
   await card.getByRole("link", { name: title }).click();
-  await expect(page.getByTestId("hold-notice")).toContainText("Bloqueada por 3bstays");
+  await expect(page.getByTestId("hold-notice")).toContainText("Bloqueada por 3btico");
   await expect(page.getByTestId("hold-reason")).toHaveText(reason);
-  const write = page.getByTestId("hold-notice").getByRole("link", { name: "Escribir a 3bstays" });
+  const write = page.getByTestId("hold-notice").getByRole("link", { name: "Escribir a 3btico" });
   await expect(write).toHaveAttribute("href", /^https:\/\/wa\.me\/.*text=.*CT-/);
   // Solo lectura: ningún dato abre su pantalla, y el enlace directo vuelve a la ficha.
   await expect(page.getByTestId("field-rows").getByRole("link")).toHaveCount(0);
   await expect(page.getByText("Toque un dato para cambiarlo.")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Compartir ficha" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Compartir (ficha|casa)/ })).toHaveCount(0);
   await page.screenshot({ path: "test-results/propietario-casa-bloqueada.png", fullPage: true });
   await page.goto(`/propietario/casas/${house.id}/editar/capacidad`);
   await expect(page).toHaveURL(new RegExp(`/propietario/casas/${house.id}$`));

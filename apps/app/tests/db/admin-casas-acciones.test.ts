@@ -66,7 +66,7 @@ describe("admin · pausar, bloquear y eliminar · en la base", () => {
   it("una casa bloqueada no se edita ni por REST; una pausada tampoco (ya estaba publicada: se edita desde su ficha)", async () => {
     const s = await h.seed({ status: "active" });
     await rpc(admin, "admin_block_listing", s.id);
-    expect((await owner.from("listings").update({ title: "Otro nombre" }).eq("id", s.id)).error?.message).toBe("Esta casa está bloqueada por 3bstays. Escríbanos por WhatsApp.");
+    expect((await owner.from("listings").update({ title: "Otro nombre" }).eq("id", s.id)).error?.message).toBe("Esta casa está bloqueada por 3btico. Escríbanos por WhatsApp.");
     const { data } = await owner.from("listings").select("title").eq("id", s.id).single();
     expect(data?.title).toBe("Cabina Cahuita");
   });
@@ -77,7 +77,7 @@ describe("admin · pausar, bloquear y eliminar · en la base", () => {
     await rpc(admin, "admin_block_listing", blocked.id);
     await rpc(admin, "admin_pause_listing", paused.id);
     const name = (id: string) => `${id}/${crypto.randomUUID()}/800.jpg`;
-    const up = (id: string) => owner.storage.from("listings").upload(name(id), JPEG, { contentType: "image/jpeg" });
+    const up = (id: string) => owner.storage.from("listings-privadas").upload(name(id), JPEG, { contentType: "image/jpeg" });
     expect((await up(blocked.id)).error).not.toBeNull();
     expect((await up(paused.id)).error).toBeNull();
   });
@@ -85,7 +85,7 @@ describe("admin · pausar, bloquear y eliminar · en la base", () => {
   it("una casa eliminada no la lee nadie por REST pero sus datos, fotos, consultas y suscripción siguen en la base", async () => {
     const s = await h.seed({ status: "active", draft: { title: "Casa a borrar" } });
     await h.favorites("other").add(s.publicId);
-    await h.inquiries("other").create(s.publicId, { arrival: null, departure: null, people: null, message: "Hola" });
+    await h.inquiries("other").create(s.publicId, { arrival: null, departure: null, people: null });
     expect((await admin.rpc("admin_delete_listing", { p_listing: s.id, p_reason: "Duplicada", p_confirm: s.publicId })).error).toBeNull();
 
     for (const db of [owner, admin, other]) {

@@ -49,7 +49,7 @@ const expire = async (id: string) => {
 async function fresh(page: Page, path: string) {
   await page.goto("/robots.txt");
   await page.evaluate(() => new Promise<void>((resolve) => {
-    const req = indexedDB.deleteDatabase("3bstays");
+    const req = indexedDB.deleteDatabase("3btico");
     req.onsuccess = req.onerror = req.onblocked = () => resolve();
   }));
   await page.goto(path);
@@ -71,7 +71,7 @@ test("Mis casas: arriba solo el pago (la pendiente antes que la ventana de 90 d�
   const notice = page.getByTestId("pay-notice");
   await expect(notice).toContainText("Casa Cocles");
   await expect(notice).toContainText("Su oferta gratuita termina en 30 días");
-  await expect(notice).toContainText(`No se le cobrará nada hasta entonces. Añada un método de pago antes de esa fecha para que su casa siga saliendo en 3bstays; después, ${FEE} al mes por casa, sin permanencia. También se lo recordamos por WhatsApp.`);
+  await expect(notice).toContainText(`No se le cobrará nada hasta entonces. Añada un método de pago antes de esa fecha para que su casa siga saliendo en 3btico; después, ${FEE} al mes por casa, sin permanencia. También se lo recordamos por WhatsApp.`);
   await expect(notice).not.toContainText("Hola,"); // nunca el texto del WhatsApp
   await expect(page.locator("[data-testid=pay-notice], [data-testid=resume-card]")).toHaveCount(1);
   await expect(card(page, "Borrador del Caribe").getByRole("link", { name: "Seguir publicando" })).toBeVisible();
@@ -98,19 +98,19 @@ test("Mis casas: arriba solo el pago (la pendiente antes que la ventana de 90 d�
   await expect(card(page, "Borrador del Caribe").getByRole("link", { name: "Seguir publicando" })).toBeVisible();
 });
 
-test("una sola casa: el aviso de pago arriba de su tarjeta y no dentro de ella; la ficha editable no lo repite", async ({ page }) => {
+// Con una sola casa, «Mi casa» abre su gestión (historia 01 de la revisión 2026-11-17): el aviso del pago sale una vez,
+// arriba, sobre la ficha, y el detalle abierto aparte no lo repite.
+test("una sola casa: el aviso de pago una vez, arriba de su gestión; la ficha editable no lo repite", async ({ page }) => {
   const casa = await h.seed({ status: "active", draft: { title: "Casa Cocles" } });
   await h.setDaysLeft(casa.id, 30);
   await owner(page);
   await page.goto("/propietario/casas");
-  await expect(page.getByRole("heading", { level: 1, name: "Mis casas" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Casa Cocles" })).toBeVisible();
   await expect(page.getByTestId("pay-notice")).toHaveCount(1);
   await expect(page.getByTestId("pay-notice")).toContainText("Casa Cocles");
-  const only = card(page, "Casa Cocles");
-  await expect(only.getByTestId("pay-notice")).toHaveCount(0);
-  await expect(only.getByRole("link", { name: "Añadir método de pago" })).toHaveCount(0);
-  expect((await page.getByTestId("pay-notice").boundingBox())!.y).toBeLessThan((await only.boundingBox())!.y);
-  await expect(page.getByTestId("subscription-row")).toHaveCount(0); // la línea de la suscripción va en el detalle
+  await expect(page.getByTestId("pay-notice").getByRole("link", { name: "Añadir método de pago" })).toHaveAttribute("href", payLink(casa.publicId));
+  await expect(page.getByRole("link", { name: "Añadir método de pago" })).toHaveCount(1);
+  expect((await page.getByTestId("pay-notice").boundingBox())!.y).toBeLessThan((await page.getByTestId("subscription-row").boundingBox())!.y);
   // Ficha editable (spec editar-casa §1): arriba solo la pendiente de pago o la parada; las demás, la fila «Suscripción».
   await page.goto(`/propietario/casas/${casa.id}`);
   await expect(page.getByTestId("subscription-row")).toBeVisible();
@@ -137,13 +137,13 @@ test("Mis casas: casillas, etiqueta y botones de cada estado y su línea en el d
   const a = card(page, "Casa sin prisa");
   await expect(a.getByTestId("card-label")).toHaveText("Activa");
   await expect(a.getByTestId("card-line")).toHaveCount(0);
-  await expect(a.getByRole("button", { name: "Compartir ficha" })).toBeVisible();
+  await expect(a.getByRole("button", { name: "Compartir casa" })).toBeVisible();
   await expect(a.getByRole("link", { name: "Calendario" })).toBeVisible();
   await expect(a.getByRole("link", { name: "Añadir método de pago" })).toHaveCount(0);
 
   const b = card(page, "Casa en la ventana");
   await expect(b.getByTestId("card-label")).toHaveText("Activa");
-  await expect(b.getByRole("button", { name: "Compartir ficha" })).toBeVisible();
+  await expect(b.getByRole("button", { name: "Compartir casa" })).toBeVisible();
   await expect(b.getByRole("link", { name: "Calendario" })).toBeVisible();
   await expect(b.getByRole("link", { name: "Añadir método de pago" })).toHaveCount(0); // lo cubre el aviso de arriba
 
@@ -210,7 +210,7 @@ test("ficha editable: la tarjeta ocre de la pendiente, el bloque de la parada, s
   await expect(notice).toContainText(`Su oferta gratuita terminó el ${dayOf(subDebe.promoEndsOn!, now)}`);
   await expect(notice).toContainText(`La ficha está oculta y el enlace no funciona hasta que añada un método de pago. ${FEE} al mes, sin permanencia; puede parar cuando quiera.`);
   await expect(notice.getByRole("link", { name: "Añadir método de pago" })).toHaveAttribute("href", payLink(debe.publicId));
-  await expect(page.getByRole("button", { name: /Compartir ficha/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Compartir (ficha|casa)/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Ver ficha" })).toHaveCount(0);
   await expect(page.getByTestId("subscription-row")).toHaveCount(0);
   await page.screenshot({ path: "test-results/capturas/detalle-pendiente.png", fullPage: true });
@@ -229,7 +229,7 @@ test("ficha editable: la tarjeta ocre de la pendiente, el bloque de la parada, s
   await page.goto(`/propietario/casas/${parada.id}`);
   await expect(page.getByTestId("stopped-notice").getByRole("link", { name: "Activar suscripción" })).toHaveAttribute("href", payLink(parada.publicId));
   await expect(page.getByTestId("pay-notice")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Compartir ficha/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Compartir (ficha|casa)/ })).toHaveCount(0);
   await expect(page.getByTestId("subscription-row")).toHaveCount(0);
 });
 
@@ -309,7 +309,7 @@ test.describe("ficha 410 con su motivo", () => {
     const editada = await h.seed({ status: "reopened" });
 
     await open410(page, parada.publicId);
-    await expect(page.getByText("El anfitrión paró la suscripción de este anuncio, así que el enlace ya no muestra la ficha ni permite contactarlo desde 3bstays.")).toBeVisible();
+    await expect(page.getByText("El anfitrión paró la suscripción de este anuncio, así que el enlace ya no muestra la ficha ni permite contactarlo desde 3btico.")).toBeVisible();
     await page.screenshot({ path: "test-results/capturas/410-parada.png", fullPage: true });
 
     await open410(page, debe.publicId);
@@ -343,11 +343,13 @@ test("una casa inactiva conserva Activar suscripción dentro de los márgenes en
   await h.billing("owner").stop(house.id);
   await owner(page);
   await page.goto("/propietario/casas");
-  const only = card(page, "Casa parada");
+  // Con una sola casa, su gestión (historia 01 de la revisión 2026-11-17): el botón va en el aviso de la parada.
+  await expect(page.getByRole("heading", { level: 1, name: "Casa parada" })).toBeVisible();
+  const only = page.getByTestId("stopped-notice");
   const activate = only.getByRole("link", { name: "Activar suscripción", exact: true });
   await expect(activate).toHaveAttribute("href", payLink(house.publicId));
   await expect(activate).toHaveClass(/btn-sun/);
-  await expect(only.getByRole("button", { name: "Compartir ficha" })).toHaveCount(0);
+  await expect(only.getByRole("button", { name: /Compartir (ficha|casa)/ })).toHaveCount(0);
   await expect(only.getByRole("link", { name: "Calendario" })).toHaveCount(0);
   await expect(only.getByRole("link", { name: "Consultas" })).toHaveCount(0);
   for (const viewport of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { width: 320, height: 667 }]) {

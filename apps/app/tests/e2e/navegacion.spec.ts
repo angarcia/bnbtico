@@ -6,7 +6,7 @@ import { enterCode, injectSession, signOut } from "./helpers/session";
 import { backFromWhatsApp, catchWhatsApp } from "./helpers/whatsapp";
 
 // Navegación simple: una sola barra que crece con las casas (tres pestañas sin casas, cinco con al menos una) con la cuenta
-// a la derecha, Mis casas (siempre en lista, también con una sola casa), Consultas (solo las consultas; las cifras de 30 días
+// a la derecha, Mis casas (en lista con dos o más; con una sola, su gestión), Consultas (solo las consultas; las cifras de 30 días
 // están en el detalle de cada casa) y la vuelta de /propietario y /propietario/consultas. Revisión UX 2026-10-29 (C1, C4).
 // Contra Supabase local con las sesiones inyectadas (sin gastar SMS).
 test.describe.configure({ mode: "serial" });
@@ -54,10 +54,10 @@ const persistedCache = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<string>((resolve, reject) => {
-        const req = indexedDB.open("3bstays");
+        const req = indexedDB.open("3btico");
         req.onerror = () => reject(req.error);
         req.onsuccess = () => {
-          const get = req.result.transaction("query-cache").objectStore("query-cache").get("3bstays-query");
+          const get = req.result.transaction("query-cache").objectStore("query-cache").get("3btico-query");
           get.onsuccess = () => resolve(String(get.result ?? ""));
           get.onerror = () => reject(get.error);
         };
@@ -96,13 +96,12 @@ test("7 · con una casa activa: Consultas solo con las consultas; las cifras, en
   await h.reset();
   casa = await h.seed({ status: "active", photos: 5, draft: { title: "Casa Cocles" } });
   await h.recordViews(casa.publicId, 4);
-  await h.recordTaps(casa.publicId, 2);
-  await h.inquiries("other").create(casa.publicId, { arrival: null, departure: null, people: 2, message: "Hola, ¿está libre?" });
+  await h.inquiries("other").create(casa.publicId, { arrival: null, departure: null, people: 2 });
   await page.goto("/propietario/actividad");
   await expect(page.getByTestId("activity-figures")).toHaveCount(0);
   await expect(page.locator("article.activity-card")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 2, name: "Últimas consultas" })).toHaveCount(0);
-  const inquiry = page.getByRole("article").filter({ hasText: "Hola, ¿está libre?" });
+  const inquiry = page.getByRole("article", { name: TEST_NAMES.other, exact: true });
   await expect(inquiry.getByRole("heading", { name: TEST_NAMES.other })).toBeVisible();
   await expect(inquiry).toContainText("AP");
   await expect(inquiry).toContainText("sin fechas · 2 personas");
@@ -130,12 +129,12 @@ test("7 · con una casa activa: Consultas solo con las consultas; las cifras, en
   await page.waitForTimeout(1500); // la caché se guarda en IndexedDB con un pequeño retraso
   await page.route("**/rest/v1/**", (route) => route.abort());
   await page.reload();
-  await expect(page.getByRole("article").filter({ hasText: "Hola, ¿está libre?" })).toBeVisible();
+  await expect(inquiry).toBeVisible();
   await page.unroute("**/rest/v1/**");
 
   // Las cifras de 30 días, en el detalle de la casa, bajo la portada.
   await page.goto(`/propietario/casas/${casa.id}`);
-  await expect(page.getByTestId("listing-stats")).toHaveText(/Últimos 30 días.*4\s*visitas.*2\s*toques en WhatsApp.*1\s*consulta/s);
+  await expect(page.getByTestId("listing-stats")).toHaveText(/^Últimos 30 días\s*4\s*visitas\s*1\s*consulta$/);
 });
 
 test("7a · si las cifras no cargan, Consultas no se entera", async ({ page }) => {
@@ -144,7 +143,7 @@ test("7a · si las cifras no cargan, Consultas no se entera", async ({ page }) =
     route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ code: "PGRST202", message: "Could not find the function public.owner_activity" }) }),
   );
   await page.goto("/propietario/actividad");
-  const inquiry = page.getByRole("article").filter({ hasText: "Hola, ¿está libre?" });
+  const inquiry = page.getByRole("article", { name: TEST_NAMES.other, exact: true });
   await expect(inquiry.getByRole("button", { name: "Abrir WhatsApp" })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
@@ -152,7 +151,7 @@ test("7a · si las cifras no cargan, Consultas no se entera", async ({ page }) =
 test("7b · con dos casas: ninguna tarjeta de casa en Consultas; la que no está activa no aparece", async ({ page }) => {
   await h.seed({ status: "review", draft: { title: "Casa en revisión" } });
   await page.goto("/propietario/actividad");
-  await expect(page.getByRole("article").filter({ hasText: "Hola, ¿está libre?" })).toBeVisible();
+  await expect(page.getByRole("article", { name: TEST_NAMES.other, exact: true })).toBeVisible();
   await expect(page.locator(".activity-card")).toHaveCount(0);
   await expect(page.getByText("Casa en revisión")).toHaveCount(0);
   await page.screenshot({ path: "test-results/consultas-dos-casas.png", fullPage: true });
@@ -171,7 +170,7 @@ test("7c · sin consultas: un único mensaje", async ({ page }) => {
 });
 
 test("el contador se va con la sesión y la consulta privada sale de la caché del dispositivo", async ({ page }) => {
-  await h.inquiries("other").create(casa.publicId, { arrival: null, departure: null, people: null, message: "Otra pregunta" });
+  await h.inquiries("other").create(casa.publicId, { arrival: null, departure: null, people: null });
   await page.goto("/propietario/casas");
   await expect(nav(page).getByTestId("inquiries-badge")).toHaveText("1");
   // Cuenta es la pestaña de la derecha (C4): la barra sigue a la vista.
@@ -181,7 +180,7 @@ test("el contador se va con la sesión y la consulta privada sale de la caché d
   await expect.poll(() => persistedCache(page)).toContain('"inquiries"');
   await signOut(page);
   await expect(page.getByRole("button", { name: "Cerrar sesión" })).toHaveCount(0);
-  await expect(nav(page).getByRole("link")).toHaveText(["Explorar", "Favoritos", "Ingresar"]);
+  await expect(nav(page).getByRole("link")).toHaveText(["3Btico", "Explorar", "Favoritos", "Ingresar"]);
   await expect
     .poll(
       async () => {
@@ -194,27 +193,20 @@ test("el contador se va con la sesión y la consulta privada sale de la caché d
   await expect(page.getByTestId("inquiries-badge")).toHaveCount(0);
 });
 
-test("3 · una casa: la lista con una sola tarjeta; tocarla abre su detalle", async ({ page }) => {
+// Revisión de la app 2026-11-17, historia 01: con una sola casa, la pestaña abre su gestión, sin la lista de un elemento.
+test("3 · una casa: la pestaña abre su gestión, con «Añadir otra casa» sobre la foto y sin flecha; con dos, la lista", async ({ page }) => {
   h = await postgrestHarness(); // la prueba anterior cerró la sesión del propietario también en el servidor
   await h.reset();
   const casa = await h.seed({ status: "active", draft: { title: "Casa Puerto Viejo" } });
   await page.goto("/propietario/casas");
-  await expect(page.getByRole("heading", { level: 1, name: "Mis casas" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Volver" })).toHaveCount(0);
-  await expect(page.getByRole("article")).toHaveCount(1);
-  const only = page.getByRole("article");
-  await expect(only.getByTestId("card-label")).toHaveText("Activa");
-  // Compartir conserva el verde; con una sola casa se usan las pestañas de Calendario y Consultas.
-  await expect(only.getByRole("button", { name: "Compartir ficha" })).toHaveClass(/btn-primary/);
-  await expect(only.getByRole("link", { name: "Calendario" })).toHaveCount(0);
-  await expect(only.getByRole("link", { name: "Consultas" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Nueva" })).toHaveAttribute("href", "/propietario/publicar");
-  await expect(page.getByRole("link", { name: "Añadir otra casa" })).toHaveCount(0);
-  await page.screenshot({ path: "test-results/mis-casas-una.png", fullPage: true });
-  await only.getByRole("link", { name: "Casa Puerto Viejo" }).click();
-  await expect(page).toHaveURL(new RegExp(`/propietario/casas/${casa.id}$`));
   await expect(page.getByRole("heading", { level: 1, name: "Casa Puerto Viejo" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Mis casas" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Volver" })).toHaveCount(0);
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Añadir otra casa" })).toHaveAttribute("href", "/propietario/publicar");
   await expect(page.getByRole("link", { name: "Ver ficha" })).toHaveAttribute("href", `/casa/${casa.publicId}`);
+  await expect(nav(page).getByRole("link", { name: "Mi casa" })).toHaveAttribute("aria-current", "page");
+  await page.screenshot({ path: "test-results/mis-casas-una.png", fullPage: true });
 
   await h.seed({ status: "draft", draft: { title: "Casa Cocles" } });
   await page.goto("/propietario/casas");
@@ -238,16 +230,17 @@ test("la casa abierta desde la lista se queda aunque se descarte la otra", async
   await expect(page.getByRole("heading", { level: 1, name: "Casa Puerto Viejo" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Volver" })).toBeVisible();
   await page.getByRole("link", { name: "Volver" }).click();
+  // Ya solo queda una: la pestaña abre su gestión (historia 01), sin flecha y sin volver a redirigir.
   await expect(page).toHaveURL(/\/propietario\/casas$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Mis casas" })).toBeVisible();
-  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 1, name: "Casa Puerto Viejo" })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Volver" })).toHaveCount(0);
 });
 
-test("1 · sin sesión: tres pestañas, «Ingresar» a la derecha", async ({ page }) => {
+test("1 · sin sesión: cuatro pestañas, «Ingresar» a la derecha", async ({ page }) => {
   await page.evaluate(() => localStorage.clear());
   await page.goto("/explorar");
-  await expect(nav(page).getByRole("link")).toHaveText(["Explorar", "Favoritos", "Ingresar"]);
+  await expect(nav(page).getByRole("link")).toHaveText(["3Btico", "Explorar", "Favoritos", "Ingresar"]);
   await expect(page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Ingresar" })).toBeVisible();
   await page.goto("/favoritos");
   await expect(page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Ingresar" })).toBeVisible();
@@ -255,11 +248,11 @@ test("1 · sin sesión: tres pestañas, «Ingresar» a la derecha", async ({ pag
   await expect(page).toHaveURL(/\/cuenta\?next=%2Fpropietario%2Fcasas$/);
 });
 
-test("2 · sin casas: tres pestañas; «¿Quiere publicar su casa gratis?» crea un borrador, cinco pestañas y Mis casas muestra el borrador", async ({ page }) => {
+test("2 · sin casas: cuatro pestañas; «¿Quiere publicar su casa gratis?» crea un borrador, cinco pestañas y Mis casas muestra el borrador", async ({ page }) => {
   await h.reset(); // ninguna casa de «other»
   await signInByUi(page, "8888 1234");
   await expect(page).toHaveURL(/\/explorar$/);
-  await expect(nav(page).getByRole("link")).toHaveText(["Explorar", "Favoritos", "Cuenta"]);
+  await expect(nav(page).getByRole("link")).toHaveText(["3Btico", "Explorar", "Favoritos", "Cuenta"]);
   // Sin casas, la zona del propietario lleva a Explorar.
   await page.goto("/propietario/casas");
   await expect(page).toHaveURL(/\/explorar$/);
@@ -271,11 +264,10 @@ test("2 · sin casas: tres pestañas; «¿Quiere publicar su casa gratis?» crea
   await expect(page).toHaveURL(/\/propietario\/publicar\/[0-9a-f-]+\/1$/);
   await page.goto("/propietario/casas");
   await expect(nav(page).getByRole("link")).toHaveText(OWNER_TABS);
-  // Una casa borrador: la lista con su tarjeta, que es el único sitio donde sale (sin aviso arriba).
-  await expect(page.getByRole("heading", { level: 1, name: "Mis casas" })).toBeVisible();
-  await expect(page.getByRole("article")).toHaveCount(1);
-  await expect(page.getByRole("article").getByRole("link", { name: "Seguir publicando" })).toHaveClass(/btn-ghost/);
-  await expect(page.getByRole("article").getByRole("button", { name: "Descartar" })).toBeVisible();
+  // Una casa borrador: «Mi casa» abre su gestión (historia 01 de la revisión 2026-11-17), sin aviso arriba.
+  await expect(page.getByRole("heading", { level: 1, name: "Mis casas" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Seguir publicando" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Descartar borrador" })).toBeVisible();
   await expect(page.getByTestId("resume-card")).toHaveCount(0);
   await expect(page.getByTestId("pay-notice")).toHaveCount(0);
   await page.goto("/cuenta");
@@ -291,13 +283,17 @@ test("el propietario entra y la barra no salta; al volver a abrir, cinco desde e
   await h.seed({ status: "active", draft: { title: "Casa Cahuita" } });
   await recordTabCounts(page);
   await signInByUi(page, "8777 0001");
-  await expect(page).toHaveURL(/\/propietario\/casas$/);
+  await expect(page).toHaveURL(/\/explorar$/);
   await expect(nav(page).getByRole("link")).toHaveText(OWNER_TABS);
-  expect(await tabCountsAt(page, "/propietario/casas")).toEqual([5]);
+  expect(await tabCountsAt(page, "/explorar")).toEqual([5]);
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Mis casas" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Casa Cahuita" })).toBeVisible();
+  await expect(nav(page).getByRole("link")).toHaveText(OWNER_TABS);
   expect(await tabCountsAt(page, "/")).toEqual([5]);
+  await nav(page).getByRole("link", { name: "Mi casa" }).click();
+  // Una sola casa: su gestión (historia 01 de la revisión 2026-11-17).
+  await expect(page.getByRole("heading", { level: 1, name: "Casa Cahuita" })).toBeVisible();
+  await page.goto("/que-es-3btico");
+  await expect(page).toHaveURL(/\/explorar$/);
 });
 
 test("si la lista de casas tarda al ingresar, a los 5 s entra a Explorar y la barra crece cuando llega", async ({ page }) => {
@@ -326,13 +322,14 @@ test("4 · al descartar las dos casas vuelve a dos pestañas y a Explorar", asyn
   await expect(page.getByRole("article")).toHaveCount(2);
   await page.getByRole("article").filter({ hasText: "Borrador uno" }).getByRole("button", { name: "Descartar" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Descartar" }).click();
-  await expect(page.getByRole("article")).toHaveCount(1);
-  await expect(page.getByRole("heading", { name: "Borrador dos" })).toBeVisible();
+  // Queda una: la pestaña pasa a «Mi casa» y, sin salir, a la gestión de esa casa (historia 01 de la revisión 2026-11-17).
+  await expect(page.getByRole("heading", { level: 1, name: "Borrador dos" })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(0);
   await expect(nav(page).getByRole("link")).toHaveText(OWNER_TABS);
-  await page.getByRole("article").getByRole("button", { name: "Descartar" }).click();
+  await page.getByRole("button", { name: "Descartar borrador" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Descartar" }).click();
   await expect(page).toHaveURL(/\/explorar$/);
-  await expect(nav(page).getByRole("link")).toHaveText(["Explorar", "Favoritos", "Cuenta"]);
+  await expect(nav(page).getByRole("link")).toHaveText(["3Btico", "Explorar", "Favoritos", "Cuenta"]);
 });
 
 test("Cuenta es la pestaña de la derecha; lo que se abre desde ella vuelve a Cuenta", async ({ page }) => {
@@ -389,7 +386,7 @@ test("sin barra superior con el logo en ninguna pestaña; Favoritos lleva «₡ 
   const checkFavorites = async () => {
     await expect(page.getByTestId("favorites-count")).toBeVisible();
     await expect(banner).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "3bstays, inicio" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "3btico, inicio" })).toHaveCount(0);
     const currency = page.getByRole("group", { name: "Moneda de los precios" });
     await expect(currency).toBeVisible();
     for (const b of await currency.getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -398,7 +395,7 @@ test("sin barra superior con el logo en ninguna pestaña; Favoritos lleva «₡ 
   await expect(page.locator(".explore-top").getByRole("link", { name: "Cuenta" })).toHaveCount(0);
   await expect(banner).toHaveCount(0);
   const publicId = (await page.locator("a.listing-card").first().getAttribute("href"))!.split("/").pop();
-  await page.evaluate((id) => localStorage.setItem("3bstays-favoritos", JSON.stringify([{ publicId: id, savedAt: new Date().toISOString() }])), publicId);
+  await page.evaluate((id) => localStorage.setItem("3btico-favoritos", JSON.stringify([{ publicId: id, savedAt: new Date().toISOString() }])), publicId);
   await page.goto("/favoritos");
   await checkFavorites();
   for (const path of ["/propietario/casas", "/propietario/calendario", "/propietario/actividad", "/cuenta"]) {
@@ -417,7 +414,7 @@ test("sin barra superior con el logo en ninguna pestaña; Favoritos lleva «₡ 
 // más el área segura, opaca, con la línea fina arriba e iconos de 26 px con su etiqueta; la elegida, en terracota.
 test("densidad: márgenes de 16 px y la barra de abajo plana, pegada al borde, con iconos de 26 px y etiquetas", async ({ page }) => {
   await h.reset();
-  await h.seed({ status: "active", draft: { title: "Casa Cahuita" } });
+  await h.seed({ status: "active", draft: { title: "Casa Cahuita", features: ["pool"] } });
   await page.goto("/explorar");
   await expect(nav(page).getByRole("link")).toHaveCount(5);
   const padding = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).paddingLeft);
@@ -443,7 +440,7 @@ test("densidad: márgenes de 16 px y la barra de abajo plana, pegada al borde, c
   const active = page.locator('.tabbar .nav[aria-current="page"]');
   await expect(active).toHaveCount(1);
   const on = await active.evaluate((el) => ({ color: getComputedStyle(el).color, icon: getComputedStyle(el.querySelector("svg")!).color }));
-  expect(on).toEqual({ color: "rgb(180, 76, 48)", icon: "rgb(214, 92, 60)" });
+  expect(on).toEqual({ color: "rgb(180, 76, 48)", icon: "rgb(180, 76, 48)" });
   // Escondida (html.chrome-away, al bajar; el desplazamiento lo prueban calendario.spec y explorar.spec) sale entera por abajo y
   // no responde; al quitarse, vuelve a su sitio.
   await page.evaluate(() => document.documentElement.classList.add("chrome-away"));
@@ -452,8 +449,9 @@ test("densidad: márgenes de 16 px y la barra de abajo plana, pegada al borde, c
   await page.evaluate(() => document.documentElement.classList.remove("chrome-away"));
   await expect.poll(async () => (await nav(page).boundingBox())!.y).toBe(vp.height - 84);
   // El icono del filtro queda fuera del nombre accesible y el botón anuncia su estado.
-  await page.goto("/explorar/filtros");
+  await page.goto("/explorar/filtros?zona=704-cahuita");
   const pool = page.getByRole("button", { name: "Piscina", exact: true });
+  await expect(pool).toBeVisible();
   await pool.press("Space");
   await expect(pool).toHaveAttribute("aria-pressed", "true");
   await expect(pool.locator("svg").first()).toHaveAttribute("aria-hidden", "true");
@@ -552,7 +550,7 @@ test.describe("«Atrás» y las pestañas", () => {
   test("Favoritos vacío → «Explorar casas» cambia de pestaña sin dejar rastro; Favoritos ya no lleva el logo arriba", async ({ page }) => {
     await page.goto("/favoritos");
     // Sin barra superior con el logo, como las demás pestañas (2026-11-03).
-    await expect(page.getByRole("link", { name: "3bstays, inicio" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "3btico, inicio" })).toHaveCount(0);
     await page.getByRole("link", { name: "Explorar casas" }).click();
     await expect(page).toHaveURL(/\/explorar/);
     await page.goBack();
@@ -618,7 +616,7 @@ test.describe("en un teléfono de 375 px", () => {
       await expect(page.locator("a.listing-card").first()).toBeVisible();
       await page.evaluate(() => {
         const id = document.querySelector("a.listing-card")!.getAttribute("href")!.split("/").pop();
-        localStorage.setItem("3bstays-favoritos", JSON.stringify([{ publicId: id, savedAt: new Date().toISOString() }]));
+        localStorage.setItem("3btico-favoritos", JSON.stringify([{ publicId: id, savedAt: new Date().toISOString() }]));
       });
     };
     await page.goto("/explorar");

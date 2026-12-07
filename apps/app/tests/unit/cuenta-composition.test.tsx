@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import * as screens from "../../src/client/screens/cuenta";
+import * as screens from "../../src/client/cuenta/cuenta";
 
 const state = vi.hoisted(() => ({
   search: {} as { next?: string; editar?: string },
@@ -25,34 +25,40 @@ vi.mock("@tanstack/react-router", () => ({
   Navigate: (props: { to: string; search?: unknown; replace?: boolean }) => <output>{JSON.stringify(props)}</output>,
   Link: ({ to, search, replace, children, ...props }: { to: string; search?: unknown; replace?: boolean; children?: ReactNode }) =>
     <a href={to} data-search={JSON.stringify(search)} data-replace={replace} {...props}>{children}</a>,
+  // Los botones de router (client/router-buttons.tsx): el mismo enlace falso, con el aspecto del botón común.
+  createLink: (Comp: (props: Record<string, unknown>) => ReactNode) =>
+    ({ to, search, replace, ...props }: { to: string; search?: unknown; replace?: boolean }) =>
+      <Comp href={to} data-search={JSON.stringify(search)} data-replace={replace} {...props} />,
 }));
-vi.mock("../../src/client/chrome", () => ({
+vi.mock("../../src/client/app/chrome", () => ({
   FlowFrame: ({ children }: { children: ReactNode }) => <main data-frame="flow">{children}</main>,
   TabsFrame: ({ children }: { children: ReactNode }) => <main data-frame="tabs">{children}</main>,
-  FlowHeader: ({ title, back, search, historyBack }: { title: string; back: string; search?: unknown; historyBack?: boolean }) =>
-    <header data-back={back} data-search={JSON.stringify(search)} data-history={historyBack}>{title}</header>,
 }));
-vi.mock("../../src/client/session", () => ({
+vi.mock("../../src/client/comun/screen-header", () => ({
+  ScreenHeader: ({ title, back }: { title: string; back?: { to: string; search?: unknown; historyBack?: boolean } }) =>
+    <header data-back={back?.to} data-search={JSON.stringify(back?.search)} data-history={back?.historyBack}>{title}</header>,
+}));
+vi.mock("../../src/client/comun/session", () => ({
   useSession: () => ({ status: state.status, session: state.status === "signed-out" ? null : { userId: "u1" } }),
   pendingOtp: () => state.pending,
   authApi: vi.fn(),
 }));
-vi.mock("../../src/client/account", () => ({ accountQuery: (id: string) => ({ queryKey: ["account", id] }) }));
-vi.mock("../../src/client/own-listings-query", () => ({
+vi.mock("../../src/client/comun/account", () => ({ accountQuery: (id: string) => ({ queryKey: ["account", id] }) }));
+vi.mock("../../src/client/comun/own-listings-query", () => ({
   useListingsCount: () => ({ count: state.count }),
   ownListingsQuery: (id: string) => ({ queryKey: ["own-listings", id] }),
 }));
-vi.mock("../../src/client/sign-in", () => ({
+vi.mock("../../src/client/comun/sign-in", () => ({
   SignInForm: ({ mode, next }: { mode: string; next?: string }) => <form data-mode={mode} data-next={next} />,
   ContactCard: ({ next }: { next?: string }) => <aside data-contact={next} />,
   ReturnCard: ({ next }: { next?: string }) => <aside data-return={next} />,
   useReturnListing: () => state.listing,
 }));
-vi.mock("../../src/client/turnstile", () => ({ useTurnstile: () => ({ container: null, token: vi.fn() }) }));
+vi.mock("../../src/client/comun/turnstile", () => ({ useTurnstile: () => ({ container: null, token: vi.fn() }) }));
 vi.mock("../../src/shared/favorites-store", () => ({ useFavorites: () => state.favorites }));
-vi.mock("../../src/client/publish-promo", () => ({ PublishPromoRow: () => <a href="/publicar">Publicar mi casa</a> }));
-vi.mock("../../src/client/lazy-screens", () => ({ suscripcionScreen: () => new Promise(() => {}) }));
-vi.mock("../../src/client/support-numbers", () => ({ SUPPORT_NUMBERS: { owner: "50680000001", guest: "50680000002" } }));
+vi.mock("../../src/client/comun/publish-promo", () => ({ PublishPromoRow: () => <a href="/publicar">Publicar mi casa</a> }));
+vi.mock("../../src/client/app/lazy-screens", () => ({ suscripcionScreen: () => new Promise(() => {}) }));
+vi.mock("../../src/client/comun/support-numbers", () => ({ SUPPORT_NUMBERS: { owner: "50680000001", guest: "50680000002" } }));
 
 beforeEach(() => {
   state.search = {};
@@ -145,7 +151,7 @@ describe("Cuenta: composición pública antes de dividir responsabilidades", () 
     expect(html).toContain("WhatsApp verificado");
     expect(html).toContain("Pronto podrá verificar también su identidad (opcional).");
     expect(html).toContain("Publicar mi casa");
-    expect(html).toContain("Línea de 3bstays para clientes");
+    expect(html).toContain("Línea de 3btico para clientes");
     expect(html).not.toContain("Próximo cobro");
     expect(html).not.toContain('id="account-name"');
   });
@@ -170,7 +176,7 @@ describe("Cuenta: composición pública antes de dividir responsabilidades", () 
     expect(html).toContain("Próximo cobro");
     expect(html).toContain(count === 0 ? "Ninguna casa guardada" : count === 1 ? "1 casa guardada" : "2 casas guardadas");
     expect(html).toContain("Revisión de anuncios · admin");
-    expect(html).toContain("Línea de 3bstays para anfitriones");
+    expect(html).toContain("Línea de 3btico para anfitriones");
     expect(html).not.toContain("Publicar mi casa");
   });
 

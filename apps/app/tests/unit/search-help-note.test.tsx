@@ -3,19 +3,19 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Filters } from "../../src/domain/filters";
-import { SearchHelp } from "../../src/client/search-help";
+import { SearchHelp } from "../../src/client/explorar/search-help";
 
-const f: Filters = { prov: "Limón", zone: null, arrival: null, departure: null, ppl: 4, beds: 0, kind: null, features: ["pool"], min: 0, max: 0, open: false };
+const f: Filters = { prov: "Limón", zone: null, area: null, arrival: null, departure: null, nights: 0, ppl: 4, beds: 0, kind: null, features: ["pool"], min: 0, max: 0, open: false };
 const noop = () => undefined;
 
 describe("Explorar · ¿No encuentra lo que busca?", () => {
-  it("con número: la nota y el botón en contorno a wa.me con el mensaje", () => {
+  it("con número: la nota y el botón principal (no el verde de WhatsApp) a wa.me con el mensaje", () => {
     const html = renderToString(<SearchHelp filters={f} number="+506 6000 0000" />);
     expect(html).toContain("¿No encuentra lo que busca?");
-    expect(html).toContain("btn-outline");
+    expect(html).toContain('class="btn btn-primary btn-block"');
     expect(html).not.toContain("btn-wa");
-    expect(html).toContain(`href="https://wa.me/50660000000?text=${encodeURIComponent("Hola, estoy buscando casa en 3bstays.\nZona: Limón.\nPersonas: 4.\nNecesito: Piscina.\nFechas: ")}"`);
-    expect(html).toContain("Escribir a 3bstays por WhatsApp");
+    expect(html).toContain(`href="https://wa.me/50660000000?text=${encodeURIComponent("Hola, estoy buscando casa en 3btico.\nZona: Limón.\nPersonas: 4.\nNecesito: Piscina.\nFechas: ")}"`);
+    expect(html).toContain("Escribir a 3btico por WhatsApp");
   });
 
   it("sin número no sale nada al final de la rejilla", () => {

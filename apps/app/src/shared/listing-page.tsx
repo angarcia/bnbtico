@@ -21,14 +21,20 @@ import { MonthlyLine } from "./monthly-line";
 import { firstName, initials } from "../domain/person";
 import { isOwnListing } from "./own-listings";
 import { useHydrated } from "./hydration";
-import { FEATURE_ICON, I } from "./icons";
+import { FEATURE_ICON, I } from "./ui/icons";
 import { whenIdle } from "./idle";
 import { listingDaysQuery, listingQuery } from "./listing-query";
 import { ShareButton } from "./share-button";
+import { SiteTopBar } from "./site-top-bar";
 import { ListingDescription } from "./listing-description";
 import { track } from "./beacon";
+import * as LISTING_COPY from "./copy/listing";
 import { BlockedPage } from "./status-pages";
 import type { BarStay } from "./listing-calendar";
+import { useDesktop } from "./desktop";
+import { FLAGS } from "./flags";
+import { Button, ButtonPlaceholder, IconButtonLink, IconButtonPlaceholder } from "./ui/button";
+import { Notice, StatusTag } from "./ui/structure";
 
 /** A partir de este largo el nombre no cabe en dos líneas a 30 px en un teléfono pequeño: va a 24 px. Por longitud (no
  *  midiendo en el navegador) para que el servidor y la hidratación pinten lo mismo (revisión UX C3). */
@@ -65,6 +71,7 @@ const ContactSheet = lazy(() => loadSheet().then((m) => ({ default: m.ContactShe
 /** `days`: los de la casa para la hoja (undefined mientras se leen, null si no se pudieron leer). */
 function ContactButton({ listing, days, hydrated, navigate, openOnMount }: { listing: PublicListing; days: CalendarDay[] | null | undefined; hydrated: boolean; navigate: Navigate; openOnMount?: OpenSheet }) {
   const [open, setOpen] = useState(!!openOnMount);
+  const desktop = useDesktop();
   // Solo la hoja que reabre al volver de verificar sigue sola hacia WhatsApp; si se cierra, la siguiente espera el toque.
   const [autoSend, setAutoSend] = useState(openOnMount === "return");
   const button = useRef<HTMLButtonElement>(null);
@@ -72,7 +79,8 @@ function ContactButton({ listing, days, hydrated, navigate, openOnMount }: { lis
   useEffect(() => {
     if (hydrated && listing.available) whenIdle(() => void loadSheet());
   }, [hydrated, listing.available]);
-  // El foco vuelve al botón cuando la hoja ya se desmontó y la página dejó de estar inerte.
+  // La hoja devuelve el foco a quien la abrió (shared/overlay-stack.ts); al reabrirse sola al volver de Ingresar
+  // (`openOnMount`) no la abrió nadie: el foco vuelve al botón cuando la hoja ya se desmontó.
   useEffect(() => {
     if (open || !returnFocus.current) return;
     returnFocus.current = false;
@@ -83,26 +91,36 @@ function ContactButton({ listing, days, hydrated, navigate, openOnMount }: { lis
     const reopen = reopenLabel(listing.reopenAt);
     return (
       <>
-        <button className="btn btn-wa" type="button" disabled>
-          <I.wa size={22} /> No disponible por ahora
-        </button>
+        <Button variant="whatsapp" size="xl" block icon={<I.wa size={22} />} disabled>
+          {LISTING_COPY.unavailable}
+        </Button>
         {reopen ? <span className="xs muted cta-note">{reopen}</span> : null}
       </>
     );
   }
   if (!hydrated) {
     return (
-      <span className="btn btn-wa is-pending" aria-hidden="true">
-        <I.wa size={22} /> Contactar por WhatsApp
-      </span>
+      <ButtonPlaceholder variant="whatsapp" size="xl" block icon={<I.wa size={22} />} aria-hidden="true">
+        {LISTING_COPY.contact}
+      </ButtonPlaceholder>
+    );
+  }
+  if (desktop) {
+    return (
+      <Suspense fallback={<p className="small muted" role="status">{LISTING_COPY.loadingContact}</p>}>
+        <ContactSheet listing={listing} days={days} navigate={navigate} autoSend={autoSend} nightsChoice={FLAGS.exploreNights} inline
+          onClose={() => { setAutoSend(false); setOpen(false); }} />
+      </Suspense>
     );
   }
   return (
     <>
-      <button
+      <Button
         ref={button}
-        className="btn btn-wa"
-        type="button"
+        variant="whatsapp"
+        size="xl"
+        block
+        icon={<I.wa size={22} />}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
@@ -110,8 +128,8 @@ function ContactButton({ listing, days, hydrated, navigate, openOnMount }: { lis
           setOpen(true);
         }}
       >
-        <I.wa size={22} /> Contactar por WhatsApp
-      </button>
+        {LISTING_COPY.contact}
+      </Button>
       {open ? (
         // Mientras llega el trozo de la hoja, la página ya se atenúa: el toque responde al instante.
         <Suspense fallback={<div className="sheet-backdrop" />}>
@@ -120,6 +138,7 @@ function ContactButton({ listing, days, hydrated, navigate, openOnMount }: { lis
             days={days}
             navigate={navigate}
             autoSend={autoSend}
+            nightsChoice={FLAGS.exploreNights}
             onClose={() => {
               returnFocus.current = true;
               setAutoSend(false);
@@ -156,7 +175,7 @@ function Availability({ listing, missing, currency, fx, onStay }: { listing: Pub
   const reopen = listing.available ? null : reopenLabel(listing.reopenAt);
   return (
     <div className="stack gap-8">
-      <span className="eyebrow">Disponibilidad</span>
+      <span className="eyebrow">{LISTING_COPY.availability}</span>
       {listing.available ? (
         <div className="listing-calendar" ref={box} aria-hidden={load ? undefined : "true"}>
           {load ? (
@@ -166,10 +185,10 @@ function Availability({ listing, missing, currency, fx, onStay }: { listing: Pub
           ) : null}
         </div>
       ) : (
-        <div className="note note-arena note-col">
-          <b>Calendario no disponible</b>
+        <Notice as="div" tone="solid" layout="column">
+          <b>{LISTING_COPY.calendarUnavailable}</b>
           {reopen ? <span className="small">{reopen}</span> : null}
-        </div>
+        </Notice>
       )}
     </div>
   );
@@ -177,18 +196,17 @@ function Availability({ listing, missing, currency, fx, onStay }: { listing: Pub
 
 /** La barra fija de la ficha: colones a la izquierda, dólares a la derecha. Sin fechas, el precio por noche; con fechas, el
  *  total orientativo («≈ ₡285 000 / 3 noches») en la misma línea, y con 30 noches o más, debajo, el mensual (ronda de Ana
- *  2 nov, ticket 08). No depende de la moneda elegida (densidad y tarjetas, 2026-10-29): lo mismo en el servidor y al
- *  hidratar, donde aún no hay fechas. */
-function PriceColumns({ main, monthly, fx, stay }: { main: Price | null; monthly: MonthlyPrice | null; fx: FxRate; stay: BarStay | null }) {
+ *  2 nov, ticket 08). El CSS muestra ambas monedas en móvil y solo la elegida en escritorio. */
+function PriceColumns({ main, monthly, fx, stay, currency }: { main: Price | null; monthly: MonthlyPrice | null; fx: FxRate; stay: BarStay | null; currency: Currency }) {
   if (!main && !monthly) return null;
   const showMonthly = !!monthly && (!main || !!stay?.monthly);
   const monthlyAmount = showMonthly && monthly && !isNegotiable(monthly) ? monthly.amount : null;
-  const rate = `Orientativo: ≈ ${fxRateLabel(fx.crcPerUsd)} por US$1, tipo de referencia del ${fxDayLabel(fx.day)}`;
+  const rate = LISTING_COPY.fxHint({ rate: fxRateLabel(fx.crcPerUsd), day: fxDayLabel(fx.day) });
   // Con fechas, el total de la estancia en lugar del precio por noche.
   const price = main && (stay ? { amount: stay.totalCrc, unit: nightsLabel(stay.nights) } : main);
   const is = stay ? " is-stay" : "";
   return (
-    <div className="cta-prices">
+    <div className="cta-prices" data-currency={currency}>
       <div>
         {price ? (
           <span className={`price${is}`} data-testid="main-price">
@@ -200,6 +218,13 @@ function PriceColumns({ main, monthly, fx, stay }: { main: Price | null; monthly
           </span>
         ) : null}
         {showMonthly && monthly ? <MonthlyLine monthly={monthly} format={formatCRC} /> : null}
+        {/* En escritorio el mensual va junto al precio y no entre las características (revisión 2026-11-13, M1); en el
+            móvil sigue en su casilla. Solo lo muestra el CSS: el servidor y la hidratación pintan lo mismo. */}
+        {monthly && !showMonthly ? (
+          <span className="cta-monthly" data-testid="cta-monthly">
+            {MONTHLY_LABEL}: {isNegotiable(monthly) ? LISTING_COPY.negotiableInline : LISTING_COPY.perMonth({ amount: formatCRC(monthly.amount) })}
+          </span>
+        ) : null}
       </div>
       {price || monthlyAmount !== null ? (
         <div className="cta-usd">
@@ -208,9 +233,15 @@ function PriceColumns({ main, monthly, fx, stay }: { main: Price | null; monthly
               {`≈ ${formatUSD(price.amount, fx.crcPerUsd)}`} <small>/ {price.unit}</small>
             </span>
           ) : null}
+          {/* El mensual del panel de escritorio, también con dólares elegidos. */}
+          {monthly && !showMonthly ? (
+            <span className="cta-monthly">
+              {MONTHLY_LABEL}: {isNegotiable(monthly) ? LISTING_COPY.negotiableInline : LISTING_COPY.perMonth({ amount: `≈ ${formatUSD(monthly.amount, fx.crcPerUsd)}` })}
+            </span>
+          ) : null}
           {monthlyAmount !== null ? (
             <span className="xs muted num" data-testid="monthly-usd" title={rate}>
-              ≈ <b className="ink num">{formatUSD(monthlyAmount, fx.crcPerUsd)}</b> / mes
+              ≈ <b className="ink num">{formatUSD(monthlyAmount, fx.crcPerUsd)}</b> {LISTING_COPY.perMonthSuffix}
             </span>
           ) : null}
         </div>
@@ -255,13 +286,14 @@ export function ListingPage({ listing: l, base, onBack, navigate = fullNavigatio
   const { bar, spacer } = useSpacerMatchingBar();
   return (
     <div className="app">
+      {preview ? null : <SiteTopBar navigate={navigate} next={`/casa/${l.publicId}`} />}
       <main className="view no-nav listing-view">
         <HeroGallery photos={l.photos} title={l.title}>
           {preview ? <span /> : (
-          <a
+          <IconButtonLink
             href="/explorar"
-            aria-label="Volver a Explorar"
-            className="icon-btn overlay"
+            label={LISTING_COPY.back}
+            tone="overlay"
             onClick={
               onBack
                 ? (e) => {
@@ -272,19 +304,19 @@ export function ListingPage({ listing: l, base, onBack, navigate = fullNavigatio
             }
           >
             <I.back />
-          </a>
+          </IconButtonLink>
           )}
           {/* Compartir y el corazón dependen del navegador: antes de hidratar, solo sus cajas (mismo tamaño). */}
           <div className="row gap-8">
-            {hydrated && !preview ? <ShareButton url={d.shareUrl} title={l.title} text={d.previewText} /> : <span className="icon-btn" aria-hidden="true" />}
-            {hydrated && !preview ? <FavoriteButton publicId={l.publicId} className="heart-hero" size={20} /> : <span className="icon-btn" aria-hidden="true" />}
+            {hydrated && !preview ? <ShareButton url={d.shareUrl} title={l.title} text={d.previewText} /> : <IconButtonPlaceholder />}
+            {hydrated && !preview ? <FavoriteButton publicId={l.publicId} className="heart-hero" size={20} /> : <IconButtonPlaceholder />}
           </div>
         </HeroGallery>
 
         <div className="stack listing-body">
           {!l.available ? (
             <div className="row wrap gap-8">
-              {!l.available ? <span className="badge badge-mute">No disponible por ahora</span> : null}
+              {!l.available ? <StatusTag label={{ text: LISTING_COPY.unavailable, tone: "off" }} /> : null}
             </div>
           ) : null}
           <div className="stack listing-head">
@@ -310,7 +342,10 @@ export function ListingPage({ listing: l, base, onBack, navigate = fullNavigatio
             </span>
             <span className="stack host-text">
               <b className="host-name">{firstName(l.ownerName)}</b>
-              <span className="muted">{l.ownerWhatsappVerified ? "Anfitrión · WhatsApp verificado" : "Anfitrión"}</span>
+              {/* Al pasar el cursor, qué se verificó: el número, no la identidad (revisión 2026-11-13, textos). */}
+              <span className="muted" title={l.ownerWhatsappVerified ? LISTING_COPY.hostVerifiedHint : undefined}>
+                {LISTING_COPY.host({ verified: l.ownerWhatsappVerified })}
+              </span>
             </span>
           </div>
           <hr className="divider" />
@@ -324,7 +359,12 @@ export function ListingPage({ listing: l, base, onBack, navigate = fullNavigatio
                 <div className="tile-wide">
                   <I.calendar size={26} />
                   <span>{MONTHLY_LABEL}</span>
-                  <small>{isNegotiable(d.monthly) ? "A negociar" : `${formatCRC(d.monthly.amount)} / mes`}</small>
+                  {isNegotiable(d.monthly) ? <small>{LISTING_COPY.negotiable}</small> : (
+                    <small className="listing-monthly" data-currency={currency}>
+                      <span className="listing-monthly-crc">{LISTING_COPY.perMonth({ amount: formatCRC(d.monthly.amount) })}</span>
+                      <span className="listing-monthly-usd">{LISTING_COPY.perMonth({ amount: `≈ ${formatUSD(d.monthly.amount, fx.crcPerUsd)}` })}</span>
+                    </small>
+                  )}
                 </div>
               ) : null}
               {l.features.map((f) => {
@@ -332,7 +372,7 @@ export function ListingPage({ listing: l, base, onBack, navigate = fullNavigatio
                 return (
                   <div key={f}>
                     <Icon size={26} />
-                    {f === "parking" && l.parkingPaid !== null ? `Parqueo ${l.parkingPaid ? "de pago" : "gratis"}` : FEATURE_SHORT[f]}
+                    {f === "parking" && l.parkingPaid !== null ? LISTING_COPY.parking({ paid: l.parkingPaid }) : FEATURE_SHORT[f]}
                   </div>
                 );
               })}
@@ -343,29 +383,28 @@ export function ListingPage({ listing: l, base, onBack, navigate = fullNavigatio
 
           {l.approx ? (
             <div className="stack gap-8">
-              <span className="eyebrow">Zona aproximada</span>
+              <span className="eyebrow">{LISTING_COPY.approxArea}</span>
               {hydrated ? <ApproxMap lat={l.approx.lat} lng={l.approx.lng} /> : <div className="map-box map-box-listing" aria-hidden="true" />}
             </div>
           ) : null}
 
           <p className="small muted">
-            Publicada por <b className="ink">{l.ownerName}</b>
-            {l.ownerWhatsappVerified ? " · WhatsApp verificado" : ""}. Sin comisiones: fechas, precio y pago los acuerda directamente con el anfitrión. 3bstays no procesa pagos.
+            {LISTING_COPY.publishedBy({ owner: <b key="owner" className="ink">{l.ownerName}</b>, verified: l.ownerWhatsappVerified })}
           </p>
         </div>
 
         <div className="cta-spacer" aria-hidden="true" ref={spacer} />
         <div className="cta-bar" ref={bar}>
-          <PriceColumns main={main} monthly={d.monthly} fx={fx} stay={stay} />
+          <PriceColumns main={main} monthly={d.monthly} fx={fx} stay={stay} currency={currency} />
           {preview ? (
-            <span className="btn btn-wa is-pending" aria-disabled="true">
-              <I.wa size={22} /> Contactar por WhatsApp
-            </span>
+            <ButtonPlaceholder variant="whatsapp" size="xl" block icon={<I.wa size={22} />} aria-disabled="true">
+              {LISTING_COPY.contact}
+            </ButtonPlaceholder>
           ) : (
             <ContactButton listing={l} days={days} hydrated={hydrated} navigate={navigate} openOnMount={openSheet} />
           )}
           <p className="xs muted price-disclaimer" data-testid="price-note">
-            Precios orientativos: el precio final lo acuerda con el anfitrión.
+            {LISTING_COPY.priceNote}
           </p>
         </div>
       </main>

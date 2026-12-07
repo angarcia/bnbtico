@@ -12,6 +12,9 @@ import { escapeHtml, heroLinkHeader, renderDocument } from "./render";
 import { securityHeaders } from "../shared/security";
 import type { ReminderEnv, ReminderRuntime } from "./reminders";
 import { testClock } from "./test-clock";
+import { readCapped } from "./capped-body";
+import { runPhotoSync } from "./photo-sync";
+import type { PhotoSyncResult } from "./photo-sync";
 import { registerBilling, type BillingDeps, type PaymentsEnv } from "./billing";
 import { registerAirbnb, type AirbnbDeps } from "./airbnb";
 import { ICAL_EXPORT_HEADERS, registerIcalExport, type IcalExportDeps } from "./ical-export";
@@ -24,10 +27,15 @@ export type Env = ReminderEnv & {
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  AIRBNB_AUTO_SYNC?: string;
+  /** Minutos entre lecturas automáticas de Airbnb (variable de GitHub del entorno; sin ella, 180). */
+  AIRBNB_SYNC_MINUTES?: string;
   PURGE_SECRET?: string;
   CF_ZONE_ID?: string;
   CF_PURGE_TOKEN?: string;
   CF_VERSION_METADATA?: { id: string };
+  /** Límite de frecuencia de las balizas (vinculación `ratelimits` de wrangler.jsonc, historia #71). */
+  BEACON_LIMITER?: RateLimiter;
   ASSETS: { fetch(input: Request | URL | string): Promise<Response> };
 } & PaymentsEnv;
 
@@ -35,6 +43,11 @@ export interface CacheLike {
   match(key: string): Promise<Response | undefined>;
   put(key: string, response: Response): Promise<void>;
   delete(key: string): Promise<boolean>;
+}
+
+/** La vinculación de límite de frecuencia de Workers: cuenta por clave y por ubicación de Cloudflare, fuera del isolate. */
+export interface RateLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
 /** Escritura de las balizas con la service role (adaptador en src/data/postgrest/telemetry.ts). */
@@ -56,6 +69,13 @@ export interface Deps {
   billing?: BillingDeps;
   airbnb?: AirbnbDeps;
   icalExport?: IcalExportDeps;
+  /** Mueve fotos entre el bucket público y el privado (src/server/photo-sync.ts, historia #69); null sin clave de servicio. */
+  photoSync?(env: Env): PhotoSync | null;
+}
+
+export interface PhotoSync {
+  /** `budget`: subpeticiones que puede gastar (el plan gratuito de Workers corta en 50 por invocación). */
+  run(budget?: number): Promise<PhotoSyncResult>;
 }
 
 const LISTING_CACHE = "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800";
@@ -128,12 +148,31 @@ export function createApp(deps: Deps) {
   }
 
   let warnedNoWriter = false;
+  let warnedLimiter = false;
+  /** Las tres rutas juntas, por IP (`cf-connecting-ip` la pone Cloudflare; no se guarda). Sin limitador o si falla, se
+   *  descarta: perder telemetría un rato cuesta menos que escrituras sin límite. */
+  async function beaconAllowed(c: Context<{ Bindings: Env }>, scope: "beacon" | "fotos" = "beacon"): Promise<"ok" | "limited" | "discard"> {
+    const limiter = c.env.BEACON_LIMITER;
+    try {
+      if (!limiter) throw new Error("sin BEACON_LIMITER");
+      return (await limiter.limit({ key: `${scope}:${c.req.header("cf-connecting-ip") ?? "sin-ip"}` })).success ? "ok" : "limited";
+    } catch (error) {
+      if (!warnedLimiter) console.error(JSON.stringify({ event: "beacon_discarded", reason: "limitador", error: String(error) }));
+      warnedLimiter = true;
+      return "discard";
+    }
+  }
   for (const kind of ["vitals", "errors", "events"] as const satisfies readonly BeaconKind[]) {
     app.post(`/${kind}`, async (c) => {
       const origin = c.req.header("origin");
       if (origin && origin !== new URL(c.req.url).origin) return c.body(null, 403);
       if (Number(c.req.header("content-length") ?? 0) > BEACON_MAX_BYTES) return c.body(null, 413);
-      const parsed = parseBeacon(kind, await c.req.text());
+      const allowed = await beaconAllowed(c);
+      if (allowed === "limited") return c.body(null, 429);
+      if (allowed === "discard") return c.body(null, 204);
+      const body = await readCapped(c.req.raw, BEACON_MAX_BYTES);
+      if (body === null) return c.body(null, 413);
+      const parsed = parseBeacon(kind, body);
       if (!parsed.ok) return c.body(null, parsed.status);
       const writer = deps.telemetry?.(c.env) ?? null;
       if (!writer) {
@@ -150,7 +189,23 @@ export function createApp(deps: Deps) {
     });
   }
 
+  // Historia #69: la app lo llama tras aprobar, parar, reactivar o borrar (y el cron cada hora). No recibe nada: la base dice
+  // qué fotos están fuera de sitio. Mismo límite que las balizas (otra clave): llamarlo de más solo cuesta lecturas.
+  app.post("/api/fotos/sincronizar", async (c) => {
+    const origin = c.req.header("origin");
+    if (origin && origin !== new URL(c.req.url).origin) return c.body(null, 403);
+    const allowed = await beaconAllowed(c, "fotos");
+    if (allowed === "limited") return c.body(null, 429);
+    const sync = allowed === "ok" ? (deps.photoSync?.(c.env) ?? null) : null;
+    if (!sync) return c.body(null, 204);
+    await later(c, runPhotoSync(sync, "endpoint"));
+    return c.body(null, 202);
+  });
+
   app.post("/_pruebas/oferta/:publicId", (c) => testClock(c, deps.reminders));
+
+  // Catálogo de componentes (estructura del frontend, paso 5): la SPA en local y en pruebas; en producción no existe.
+  app.get("/_componentes", (c) => (c.env.ENVIRONMENT === "production" ? c.text("No encontrado.", 404) : c.env.ASSETS.fetch(c.req.raw)));
 
   app.get("/robots.txt", (c) => c.text(robotsTxt(c.env.ENVIRONMENT)));
 
@@ -231,7 +286,7 @@ export function createApp(deps: Deps) {
     return res.ok ? c.json({ purged: key }) : c.json({ error: "Cloudflare rechazó la purga." }, 502);
   });
 
-  if (deps.billing) registerBilling(app, deps.billing, deps.securityHeaders !== false);
+  if (deps.billing) registerBilling(app, deps.billing, deps.securityHeaders !== false, deps.photoSync);
   if (deps.airbnb) registerAirbnb(app, deps.airbnb);
   registerIcalExport(app, deps.icalExport);
 

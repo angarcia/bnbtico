@@ -1,18 +1,18 @@
 # Entorno de pruebas local
 
-Guía para levantar 3bstays en su Mac y probarlo usted mismo, desde la terminal, sin Claude ni ningún servicio de pago. Todo corre en su ordenador:
+Guía para levantar 3btico en su Mac y probarlo usted mismo, desde la terminal, sin Claude ni ningún servicio de pago. Todo corre en su ordenador:
 
 - la base de datos es un Supabase local en Docker;
 - los códigos de WhatsApp son fijos (`123456`) y no se envía nada;
 - los avisos de WhatsApp y los pagos usan remitentes y pasarelas **falsos**;
 - Turnstile usa la clave de prueba de Cloudflare, que siempre deja pasar.
 
-Nada de lo que haga aquí toca `pruebas.3bstays.com`, el Supabase alojado ni a usuarios reales.
+Nada de lo que haga aquí toca `pruebas.3btico.com`, el Supabase alojado ni a usuarios reales.
 
 **Resumen:** en un Mac nuevo, haga una vez los pasos 1.1, 1.2, 1.4 y 1.6 (herramientas de Apple, Homebrew, Docker y descargar el código). Después, cada vez que quiera probar, basta con esto desde la carpeta `docs/` del proyecto (sección 2):
 
 ```bash
-cd ~/3bstays/docs && ./preparar-entorno-local.sh
+cd ~/3btico/docs && ./preparar-entorno-local.sh
 ```
 
 Y para pararlo todo al terminar: `./parar-entorno-local.sh`.
@@ -122,7 +122,7 @@ brew install --cask google-chrome
 
 ### 1.6 Descargar el código
 
-El repositorio es privado: necesita una cuenta de GitHub con acceso a `angarcia/3bstays` (pídale a Daniel que le invite).
+El repositorio es privado: necesita una cuenta de GitHub con acceso a `angarcia/3btico` (pídale a Daniel que le invite).
 
 ```bash
 brew install gh
@@ -134,19 +134,19 @@ Inicie sesión: elija «GitHub.com», «HTTPS», «Yes» a usar sus credenciales
 gh auth login
 ```
 
-Descargue el proyecto en la carpeta `~/3bstays` y entre en la rama de trabajo:
+Descargue el proyecto en la carpeta `~/3btico` y entre en la rama de trabajo:
 
 ```bash
-gh repo clone angarcia/3bstays ~/3bstays
+gh repo clone angarcia/3btico ~/3btico
 ```
 
 ```bash
-cd ~/3bstays && git checkout develop
+cd ~/3btico && git checkout develop
 ```
 
 ### 1.7 Instalar las dependencias
 
-Desde `~/3bstays`:
+Desde `~/3btico`:
 
 ```bash
 pnpm install --frozen-lockfile
@@ -189,7 +189,7 @@ Lo que hace el script de arranque, paso a paso, es lo que explica la sección 3.
 Abra Docker Desktop y, en la Terminal, entre en la carpeta del proyecto:
 
 ```bash
-cd ~/3bstays
+cd ~/3btico
 ```
 
 **Paso 1 — base de datos.** La primera vez tarda unos minutos porque descarga imágenes de Docker. Después tarda segundos. Si ya está arrancada, avisa y no pasa nada.
@@ -210,6 +210,7 @@ pnpm dev --port 5173 --strictPort --host 127.0.0.1
 | --- | --- |
 | http://127.0.0.1:5173 | La app (Explorar). |
 | http://127.0.0.1:5173/?pronto=1 | La portada estática («Pronto»). |
+| http://127.0.0.1:5173/_componentes | El catálogo de componentes: cada botón, campo, aviso, hoja… en sus variantes (no existe en producción). |
 | http://127.0.0.1:5173/casa/CT-#### | Ficha de una casa (renderizada en el servidor). Ponga un número que exista: lo ve en la casa o en Studio, tabla `listings`, columna `public_id`. |
 | http://127.0.0.1:54323 | **Supabase Studio**: ver y editar las tablas a mano. |
 
@@ -293,7 +294,7 @@ docker exec -i supabase_db_bnbtico psql -U postgres -c "delete from auth.mfa_fac
 
 Como admin: **Anuncios** → toque la casa → «Aprobar y publicar». Con la promoción de lanzamiento, la casa pasa directamente a **Activa** y ya sale en Explorar y en su ficha `/casa/CT-####`.
 
-Para recorridos completos (cliente, anfitrión, admin), siga `docs/pruebas-manuales.md`. Está escrita para `pruebas.3bstays.com`, pero en local vale igual: cambie la dirección por `http://127.0.0.1:5173`.
+Para recorridos completos (cliente, anfitrión, admin), siga `docs/pruebas-manuales.md`. Está escrita para `pruebas.3btico.com`, pero en local vale igual: cambie la dirección por `http://127.0.0.1:5173`.
 
 ## 6. Pruebas automáticas
 
@@ -308,6 +309,7 @@ Todas se ejecutan desde la raíz del repositorio, con Node 22.
 | `pnpm build` | Compila la app | — | < 1 min |
 | `pnpm size` | Peso del JS frente al presupuesto | `pnpm build` | segundos |
 | `pnpm test:e2e` | Flujos en un móvil simulado (Playwright) | `pnpm db:start` y `pnpm build` | 10–20 min |
+| `pnpm capturas:actualizar` | Regenera las capturas de referencia del catálogo de componentes con el navegador de Linux de CI (`--comparar` solo compara) | Docker Desktop abierto y `pnpm build` | 1–2 min (la primera vez baja la imagen, unos 3,5 GB) |
 | `pnpm lighthouse` | Velocidad (ficha y app instalada) | `pnpm db:start` y `pnpm build`, sin nada más abierto | varios min |
 
 Antes de subir un cambio, lo mínimo es:
@@ -316,7 +318,7 @@ Antes de subir un cambio, lo mínimo es:
 pnpm typecheck && pnpm test
 ```
 
-Las E2E, siempre después de un build y con su Chrome:
+Las E2E, siempre después de un build y con su Chrome (sirven lo que haya en `dist/` y no compilan: si algo de `src/`, `public/` o la configuración es más nuevo que la compilación, fallan antes de empezar y dicen qué archivos):
 
 ```bash
 pnpm build && CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" pnpm test:e2e
@@ -376,7 +378,7 @@ pnpm db:stop
 | Síntoma | Causa y solución |
 | --- | --- |
 | `permission denied: ./preparar-entorno-local.sh` | El archivo perdió el permiso de ejecución. Láncelo con `bash preparar-entorno-local.sh`, o devuélvaselo una vez con `chmod +x preparar-entorno-local.sh`. |
-| `no such file or directory: ./preparar-entorno-local.sh` | No está en la carpeta `docs/`. Entre con `cd ~/3bstays/docs` y repita. |
+| `no such file or directory: ./preparar-entorno-local.sh` | No está en la carpeta `docs/`. Entre con `cd ~/3btico/docs` y repita. |
 | El script se para con «✗ …» | El mensaje dice qué falta y en qué paso de esta guía se arregla. Arréglelo y vuelva a lanzarlo: lo ya hecho se salta. |
 | `brew: command not found` | Falta el paso de `shellenv` de 1.2. Ejecútelo y abra una Terminal nueva. |
 | `node -v` no dice `v22.…`, o `Unexpected module status` y errores raros de Vite o Vitest | Node equivocado. Repita `brew link --overwrite --force node@22` (1.3) y abra una Terminal nueva. Si había otro Node de Homebrew enlazado, antes: `brew unlink node`. |
@@ -389,6 +391,7 @@ pnpm db:stop
 | `Port 5173 is in use` | Hay otra app corriendo. Ciérrela, o cierre la terminal donde la dejó abierta. |
 | `Cannot find package '…'` en las pruebas | Faltan dependencias: `pnpm install --frozen-lockfile`. |
 | `pnpm typecheck` falla en un archivo que no está en git | TypeScript revisa también archivos locales que no se suben (por ejemplo, scripts de capturas en `tests/capturas/`). No es un fallo del proyecto: en CI no existen. Arréglelos o apártelos de la carpeta. |
+| Pruebas lentas o que se agotan en local y en CI no (por ejemplo, «fragmentos» de `playwright-artifacts` tardaba 13 s frente a 0,4 s en CI) | Microsoft Defender analiza ciertos archivos al abrirlos (en «fragmentos», un JSON recién escrito con miles de trozos). No es un fallo del código: esa prueba tiene 30 s de margen. Si otra se agota igual, mida dónde espera (un `open` lento es Defender) antes de tocar el código. |
 | El código `123456` no funciona | Revise que el número sea uno de la tabla de la sección 4. Con otros números no llega ningún código. |
 | La app muestra datos viejos | Es la caché offline. En DevTools: **Application** → «Clear site data» y recargue. |
 | No sale ninguna casa en Explorar | La base está vacía o la casa no está aprobada. Siga la sección 5. |

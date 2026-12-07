@@ -2,6 +2,7 @@
 // listings_public y la función listing_link_state. Sirve a las pruebas unitarias, a la prueba HTTP del worker y a
 // la suite de contrato (que lo compara con PostgREST).
 import type { AdminHold } from "../../domain/admin-hold";
+import { DEFAULT_AIRBNB_MANUAL_LIMITS, type AirbnbManualLimits } from "../../domain/airbnb";
 import type { FakeAirbnbAttempt, FakeAirbnbConnection } from "./airbnb";
 import type { FakeIcalExport } from "./ical-export";
 import { reopenIfDue, type CalendarDay } from "../../domain/calendar";
@@ -93,7 +94,6 @@ export interface FakeInquiry {
   arrival: string | null;
   departure: string | null;
   people: number | null;
-  message: string;
   /** El WhatsApp de la casa entregado al cliente (copia; nunca se lee por REST). */
   whatsappPhone: string;
   createdAt: string;
@@ -167,12 +167,13 @@ export class FakeDb {
   inquiries: FakeInquiry[] = [];
   /** Balizas `listing_view` (como la tabla events): la casa y cuándo. */
   views: { publicId: string; at: string }[] = [];
-  taps: { publicId: string; at: string }[] = [];
   favorites: FakeFavorite[] = [];
   /** listing_days: por casa, solo los días que difieren del habitual, en orden. */
   readonly days = new Map<string, CalendarDay[]>();
   readonly airbnbConnections = new Map<string, FakeAirbnbConnection>();
   readonly airbnbAttempts = new Map<string, FakeAirbnbAttempt>();
+  /** Como airbnb_settings: los límites manuales que escribe el despliegue (variables de GitHub). */
+  airbnbLimits: AirbnbManualLimits = { ...DEFAULT_AIRBNB_MANUAL_LIMITS };
   readonly icalExports = new Map<string, FakeIcalExport>();
   /** Reloj de las reglas con fecha (consultas, calendario, reapertura); «hoy» es el de Costa Rica con este reloj. */
   clock: () => number = () => Date.now();
@@ -197,7 +198,7 @@ export class FakeDb {
   readonly paymentCustomers = new Map<string, string>();
   /** payment_events: `${provider}|${evento}` → resultado. */
   readonly paymentEvents = new Map<string, string>();
-  /** El secreto 3bstays_test_clock de Vault (pruebas y local; nunca en producción). */
+  /** El secreto 3btico_test_clock de Vault (pruebas y local; nunca en producción). */
   testClock = false;
   /** fx_rates: un tipo por día, con la fila inicial de la migración. */
   readonly fxRates = new Map<string, FxRate>([[FX_INITIAL.day, { ...FX_INITIAL }]]);
@@ -302,7 +303,6 @@ export class FakeDb {
     this.objects.clear();
     this.inquiries = [];
     this.views = [];
-    this.taps = [];
     this.favorites = [];
     this.days.clear();
     this.airbnbConnections.clear();
@@ -322,11 +322,16 @@ export function oneRoom(l: Pick<FakeListing, "kind" | "bedrooms" | "bathrooms">)
   if (l.kind === "habitacion") Object.assign(l, { bedrooms: 1, bathrooms: 1 });
 }
 
-/** Como approx_point en SQL: desplazamiento determinista por casa entre 150 y 499 m (el hash no tiene que coincidir). */
-export function approxPoint(lat: number, lng: number, seed: string): LatLng {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 0x01000193) >>> 0;
-  const dist = APPROX_MIN_METERS + (h % (APPROX_MAX_METERS - APPROX_MIN_METERS + 1));
-  const ang = (((h >>> 9) % 360) * Math.PI) / 180;
-  return { lat: lat + (dist * Math.cos(ang)) / 111_320, lng: lng + (dist * Math.sin(ang)) / (111_320 * Math.cos((lat * Math.PI) / 180)) };
+/** Como el trigger listings_public_point en SQL (historia #68): un desplazamiento aleatorio de 150–499 m que se guarda por
+ *  casa y ubicación. Releer da el mismo punto; otra ubicación, uno nuevo. No se deriva del CT: no se puede invertir. */
+const publicPoints = new Map<string, LatLng>();
+export function publicPoint(listingId: string, lat: number, lng: number): LatLng {
+  const key = `${listingId}|${lat}|${lng}`;
+  const known = publicPoints.get(key);
+  if (known) return known;
+  const dist = APPROX_MIN_METERS + Math.random() * (APPROX_MAX_METERS - APPROX_MIN_METERS);
+  const ang = Math.random() * 2 * Math.PI;
+  const point = { lat: lat + (dist * Math.cos(ang)) / 111_320, lng: lng + (dist * Math.sin(ang)) / (111_320 * Math.cos((lat * Math.PI) / 180)) };
+  publicPoints.set(key, point);
+  return point;
 }

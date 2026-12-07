@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ConfirmSheet } from "../../src/client/confirm-sheet";
-import { CloseSheet } from "../../src/client/close-sheet";
-import { MarkSheet } from "../../src/client/mark-sheet";
-import { HousePicker } from "../../src/client/house-picker";
+import { ConfirmSheet } from "../../src/client/comun/confirm-sheet";
+import { CloseSheet } from "../../src/client/propietario/calendario/close-sheet";
+import { MarkSheet } from "../../src/client/propietario/calendario/mark-sheet";
+import { HousePicker } from "../../src/client/propietario/house-picker";
 import "../../src/styles/global.css";
 
 function Fixture() {
@@ -34,7 +34,6 @@ function Fixture() {
       <output>{result}</output>
       {open && kind === "confirm" && (
         <ConfirmSheet title="¿Cerrar sesión?" body="Tendrá que volver a ingresar." confirmLabel="Cerrar sesión"
-          confirmClassName="btn btn-primary btn-lg" cancelClassName="btn btn-ghost btn-lg"
           onClose={close} onConfirm={() => confirm("Confirmado")}
           returnFocus={params.has("return") ? target : undefined} />
       )}

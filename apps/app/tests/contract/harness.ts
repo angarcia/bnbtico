@@ -113,8 +113,6 @@ export interface InquiriesHarness extends ListingsHarness {
   seedContacts(who: SeedOwner, n: number): Promise<void>;
   /** `n` aperturas de ficha (`listing_view`) de esa casa, hace `daysAgo` días (como el worker al recibir la baliza). */
   recordViews(publicId: string, n: number, daysAgo?: number): Promise<void>;
-  /** `n` toques en «Contactar por WhatsApp» (`whatsapp_tap`) de esa casa, hace `daysAgo` días. */
-  recordTaps(publicId: string, n: number, daysAgo?: number): Promise<void>;
 }
 
 // ---------- Calendario (fase 4) ----------
@@ -158,11 +156,13 @@ export interface SubscriptionHarness extends CalendarHarness {
   setDaysLeft(listingId: string, days: number): Promise<void>;
   /** profiles.is_active de esa cuenta (como el admin al desactivarla). */
   setAccountActive(who: SeedOwner, active: boolean): Promise<void>;
+  /** Hace más antiguas las lecturas de Airbnb de una casa (límite manual: espera de 15 min y tope del día). */
+  ageAirbnbReads(listingId: string, ms: number): Promise<void>;
   /** Avisos de una casa tal como están en la base, del umbral más alto al más bajo (como el servicio). */
   reminders(listingId: string): Promise<StoredReminder[]>;
   /** Los ids de la pasarela guardados para esa cuenta (como el servicio); null sin método. */
   storedMethod(who: SeedOwner): Promise<{ customerRef: string; methodRef: string } | null>;
-  /** Crea o borra el secreto 3bstays_test_clock de Vault; devuelve si estaba. */
+  /** Crea o borra el secreto 3btico_test_clock de Vault; devuelve si estaba. */
   setTestClock(on: boolean): Promise<boolean>;
   /** admin_actions de una casa, en el orden en que ocurrieron (como el servicio). */
   adminActions(listingId: string): Promise<{ action: string; reason: string | null }[]>;

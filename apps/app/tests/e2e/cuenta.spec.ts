@@ -32,7 +32,7 @@ test("registro, código, Cuenta, editar, cerrar sesión y volver a entrar, sin u
   await expect(page.locator("#account-phone-error")).toHaveText("Ese número no parece válido para el país elegido.");
   await page.getByLabel("Número de WhatsApp").fill("8888 9999");
   await page.getByRole("button", { name: "Recibir código por WhatsApp" }).click();
-  await expect(page.getByRole("heading", { name: "Es su primera vez en 3bstays" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Es su primera vez en 3btico" })).toBeVisible();
   await expect(page.getByText("+506 8888 9999")).toBeVisible();
   await page.getByRole("button", { name: "Recibir código por WhatsApp" }).click();
   await expect(page.locator("#account-name-error")).toHaveText("Escriba su nombre.");
@@ -92,8 +92,9 @@ test("registro, código, Cuenta, editar, cerrar sesión y volver a entrar, sin u
   await expectNoCookies(page);
 
   await signOut(page);
+  await nav.getByRole("link", { name: "Ingresar" }).click();
   await expect(entryHeading(page)).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("3bstays-auth"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("3btico-auth"))).toBeNull();
 
   // Con cuenta: el código sale al primer paso, sin pedir el nombre.
   await page.getByLabel("Número de WhatsApp").fill("+506 8888 9999");
@@ -113,6 +114,7 @@ test("registro, código, Cuenta, editar, cerrar sesión y volver a entrar, sin u
   // Volver a entrar con un número que ya tiene cuenta no ofrece «¡Listo!» (solo sale al crear una cuenta).
   await page.goto("/cuenta");
   await signOut(page);
+  await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Ingresar" }).click();
   await page.getByLabel("Número de WhatsApp").fill("8888 9999");
   await page.waitForTimeout(1100);
   await page.getByRole("button", { name: "Recibir código por WhatsApp" }).click();
@@ -130,7 +132,7 @@ test("un enlace viejo con ?modo=entrar abre el mismo flujo; «Cambiar número» 
   await expect(page.locator(".field-error")).toHaveText("Ese número no parece válido para el país elegido.");
   await page.getByLabel("Número de WhatsApp").fill("8888 9999");
   await page.getByRole("button", { name: "Recibir código por WhatsApp" }).click();
-  await expect(page.getByRole("heading", { name: "Es su primera vez en 3bstays" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Es su primera vez en 3btico" })).toBeVisible();
   await page.getByRole("button", { name: "Cambiar número" }).click();
   await expect(entryHeading(page)).toBeVisible();
   await expect(page.getByLabel("Número de WhatsApp")).toBeVisible();
@@ -164,6 +166,7 @@ test("crear cuenta con un WhatsApp de otro país y volver a entrar con «Otro pa
   await expect(page.getByText("WhatsApp verificado", { exact: true })).toBeVisible();
 
   await signOut(page);
+  await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Ingresar" }).click();
   await page.getByLabel("País de su WhatsApp").selectOption("other");
   // El selector sigue a la vista (para volver a otro país) y dice «Otro».
   await expect(page.locator(".input-prefix .prefix-value")).toHaveText("Otro");
@@ -191,8 +194,8 @@ test("una ruta privada sin sesión lleva a Ingresar y, tras el código, vuelve a
   await expect(page.getByText("Después de verificar vuelve adonde estaba.")).toBeVisible();
   await enterCode(page);
   await expect(page).toHaveURL(/\/propietario\/casas$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Mis casas" })).toBeVisible();
-  await expect(page.getByRole("article").getByRole("heading", { name: "Casa de vuelta" })).toBeVisible();
+  // Con una sola casa, la pestaña abre su gestión (revisión de la app 2026-11-17, historia 01).
+  await expect(page.getByRole("heading", { level: 1, name: "Casa de vuelta" })).toBeVisible();
 });
 
 test("el canal de ayuda sigue a las casas: sin casas, el de clientes; con una, el de propietarios (sesión inyectada)", async ({ page }) => {
@@ -210,7 +213,7 @@ test("el canal de ayuda sigue a las casas: sin casas, el de clientes; con una, e
   await expect(page.getByRole("link", { name: /Mi perfil/ })).toHaveCount(0);
   await expect(page.getByText("Próximo cobro")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Buscar una casa/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Ayuda por WhatsApp/ })).toContainText("Línea de 3bstays para clientes");
+  await expect(page.getByRole("link", { name: /Ayuda por WhatsApp/ })).toContainText("Línea de 3btico para clientes");
   await page.getByRole("link", { name: /Ayuda por WhatsApp/ }).click();
   await expect(page.getByText("atención a clientes")).toBeVisible();
 
@@ -223,12 +226,13 @@ test("el canal de ayuda sigue a las casas: sin casas, el de clientes; con una, e
   await page.getByRole("link", { name: /Ayuda por WhatsApp/ }).click();
   await expect(page.getByText("atención a anfitriones")).toBeVisible();
 
-  // Cerrar sesión deja la app sin sesión para la siguiente persona: tres pestañas con «Ingresar» y la zona del propietario pide ingresar.
+  // Cerrar sesión deja la app sin sesión para la siguiente persona: cuatro pestañas con «Ingresar» y la zona del propietario pide ingresar.
   await page.goto("/cuenta");
   await signOut(page);
+  await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Ingresar" }).click();
   await expect(entryHeading(page)).toBeVisible();
   await page.goto("/explorar");
-  await expect(page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link")).toHaveText(["Explorar", "Favoritos", "Ingresar"]);
+  await expect(page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link")).toHaveText(["3Btico", "Explorar", "Favoritos", "Ingresar"]);
   await page.goto("/propietario");
   await expect(page).toHaveURL(/\/cuenta\?next=%2Fpropietario%2Fcasas$/);
   await expectNoCookies(page);
@@ -239,7 +243,7 @@ test("recuperar la cuenta y Favoritos sin sesión", async ({ page }) => {
   await page.goto("/cuenta");
   await page.getByRole("link", { name: "No tengo acceso a mi WhatsApp" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Recuperar mi cuenta" })).toBeVisible();
-  await page.getByRole("link", { name: "Escribir a 3bstays por WhatsApp" }).click();
+  await page.getByRole("link", { name: "Escribir a 3btico por WhatsApp" }).click();
   await expect(page.getByText("atención a clientes")).toBeVisible();
   await page.goto("/favoritos");
   await expect(page.getByRole("heading", { level: 1, name: "Favoritos" })).toBeVisible();

@@ -7,8 +7,8 @@ import type { FavoriteEntry } from "./favorites";
 import type { Filters } from "./filters";
 import type { FxRate } from "./fx";
 import type { VariantSize } from "./image";
-import type { LinkState, Listing, ListingDraft, ListingStatus, Photo, PublicListing, SearchListing, SitemapEntry, Step } from "./listing";
-import type { InquiryDraft, OwnerInquiry } from "./inquiry";
+import type { Feature, LinkState, Listing, ListingDraft, ListingStatus, Photo, PublicListing, SearchCursor, SearchPage, SitemapEntry, Step } from "./listing";
+import type { InquiryDetails, OwnerInquiry } from "./inquiry";
 import type { AdminHouses } from "./admin-houses";
 import type { AdminQueue, EditDecision, QueueItem, ReviewDecision } from "./review";
 import type { NearZone, Place, Zone, ZoneWithListings } from "./zones";
@@ -28,9 +28,11 @@ export type { AdminQueue, EditDecision, QueueItem, ReviewDecision } from "./revi
 
 export interface PublicListingsApi {
   /** Catálogo con filtros, todos dentro de la RPC search_listings: zona a 5 km, noches libres, provincia (solo sin zona),
-   *  personas, habitaciones, características y precio por noche; más recientes primero, como mucho 60. Con llegada y salida,
+   *  personas, habitaciones, características y precio por noche; el Caribe primero y luego las más nuevas, como mucho 60 por
+   *  página. `after` (el `next` de la página anterior) pide las siguientes; `next` es null si no quedan. Con llegada y salida,
    *  cada casa trae su total orientativo (`stayTotalCrc`, domain/stay-price.ts). Rango inválido: «Revise las fechas.» */
-  searchPublic(filters: Filters): Promise<SearchListing[]>;
+  /** `signal`: cancela la petición si la búsqueda deja de interesar (otra área del mapa, historia #96). */
+  searchPublic(filters: Filters, after?: SearchCursor | null, signal?: AbortSignal): Promise<SearchPage>;
   /** Zonas activas con alguna casa activa y abierta a 5 km o menos (o con esa zona), Caribe primero y por nombre. */
   zonesWithListings(): Promise<ZoneWithListings[]>;
   /** Ficha pública por `CT-####`; null si no está activa. */
@@ -40,12 +42,15 @@ export interface PublicListingsApi {
   linkState(publicId: string): Promise<LinkState>;
   /** Provincias con al menos una casa activa. */
   provincesWithListings(): Promise<string[]>;
+  /** Características de todas las casas visibles en Explorar, sin duplicados. */
+  featuresWithListings(): Promise<Feature[]>;
   /** Casas activas para el sitemap, la más reciente primero. */
   sitemap(): Promise<SitemapEntry[]>;
   /** Cuántas casas hay activas (plazas ocupadas de la oferta de lanzamiento). */
   countActive(): Promise<number>;
   /** Días que difieren del habitual (ocupados o con ★) de una casa activa, de hoy (Costa Rica) a hoy + 365, en orden.
-   *  `[]` si la casa no está publicada. RPC public_listing_days. */
+   *  `[]` si la casa no está publicada. RPC public_listing_days: un solo jsonb, completo o error (nunca truncado a
+   *  max_rows). */
   getPublicDays(publicId: string): Promise<CalendarDay[]>;
   /** Tipo de cambio vigente (el del día más reciente de fx_rates; el inicial si no hay otro). Ticket 21. */
   fxRate(): Promise<FxRate>;
@@ -65,12 +70,11 @@ export interface ListingStats {
   inquiries: number;
 }
 
-/** Actividad de 30 días de una casa propia (RPC owner_activity). */
+/** Actividad de 30 días de una casa propia (RPC owner_activity): visitas y consultas, la única cifra de contacto (2026-11-20). */
 export interface ListingActivity {
   listingId: string;
   publicId: string;
   views: number;
-  whatsappTaps: number;
   inquiries: number;
 }
 
@@ -99,7 +103,7 @@ export interface OwnerListingsApi {
   submit(id: string): Promise<void>;
   /**
    * Con cambios pedidos o rechazada → borrador. Una casa publicada ya no vuelve a borrador (se edita con updateLive y
-   * saveEdit): falla con «Solo 3bstays puede cambiar el estado de un anuncio.».
+   * saveEdit): falla con «Solo 3btico puede cambiar el estado de un anuncio.».
    */
   reopenForEdit(id: string): Promise<void>;
   /** Datos al momento de una casa publicada (RPC update_listing_live). */
@@ -120,11 +124,17 @@ export interface OwnerListingsApi {
   /** Solo un borrador que nunca se revisó; si no, el error dice por qué. */
   deleteDraft(id: string): Promise<void>;
   /**
+   * «Eliminar casa» (RPC delete_own_listing, historia 28): borrado lógico de una casa propia, sin vuelta desde la app. La casa
+   * desaparece para todos, se borran sus avisos en cola y se invalidan sus calendarios externos. Una casa ya eliminada (o
+   * ajena, o inexistente) da «No encontramos ese anuncio.» (`not_found`); las demás negativas, OWNER_DELETE_MESSAGES.
+   */
+  deleteOwn(id: string): Promise<void>;
+  /**
    * Visitas a la ficha (`listing_view`) y consultas de los últimos 30 días (RPC owner_listing_stats, revisión UX A2). Solo
    * el dueño (o el admin); si no, «No encontramos ese anuncio.».
    */
   stats(id: string): Promise<ListingStats>;
-  /** Una fila por casa propia (cualquier estado), la más reciente primero: visitas, toques en WhatsApp y consultas de 30 días (RPC owner_activity). */
+  /** Una fila por casa propia (cualquier estado), la más reciente primero: visitas y consultas de 30 días (RPC owner_activity). */
   ownerActivity(): Promise<ListingActivity[]>;
 }
 
@@ -172,7 +182,7 @@ export interface AdminListingsApi {
   queue(): Promise<AdminQueue>;
   /** Una casa en cualquier estado, con su propietario; null si no existe. */
   get(id: string): Promise<QueueItem | null>;
-  /** RPC review_listing. Motivo obligatorio para pedir cambios o rechazar, hasta 2000 caracteres. */
+  /** RPC review_listing. Solo aprobar o pedir cambios (historia 27); motivo obligatorio para pedir cambios, hasta 2000 caracteres. */
   review(id: string, decision: ReviewDecision, note: string): Promise<void>;
   /** Casas con algún dato o foto en revisión, la que más espera primero; cada una con su edición (listing.edit). Sin ser admin, []. */
   editQueue(): Promise<QueueItem[]>;
@@ -310,7 +320,7 @@ export interface ListingsApi extends PublicListingsApi, OwnerListingsApi {
 // ---------- Consultas y favoritos (fase 3) ----------
 
 /**
- * Consultas por WhatsApp. Las reglas las pone la base (RPCs create_inquiry, mark_inquiry_opened y owner_inquiries; la
+ * Consultas por WhatsApp. Las reglas las pone la base (RPCs create_inquiry, mark_inquiry_opened y owner_inquiry_details; la
  * tabla no se escribe por REST); el fake las repite con los mismos mensajes (INQUIRY_MESSAGES). Sin sesión, todas fallan
  * con «Su sesión venció. Ingrese de nuevo.» (kind `session`) antes de llegar a la red.
  */
@@ -318,9 +328,9 @@ export interface InquiriesApi {
   /**
    * Registra (o renueva, si el mismo cliente escribió a esa casa en los últimos 7 días) la consulta y devuelve el WhatsApp
    * de la casa: es el único camino por el que un cliente obtiene ese número. Valida en la base (casa publicada y
-   * disponible, no propia, fechas, personas, mensaje, 20 casas distintas por día).
+   * disponible, no propia, fechas, personas y 20 casas distintas por día).
    */
-  create(publicId: string, draft: InquiryDraft): Promise<{ inquiryId: string; whatsappPhone: string }>;
+  create(publicId: string, details: InquiryDetails): Promise<{ inquiryId: string; whatsappPhone: string }>;
   /** Las consultas (Actividad): las de las casas del propietario de la sesión, con nombre y WhatsApp del cliente; la más reciente primero. */
   listForOwner(): Promise<OwnerInquiry[]>;
   /** El propietario abrió el chat: la consulta deja de ser «Nueva». Solo el dueño; si no, «No encontramos esa consulta.». */

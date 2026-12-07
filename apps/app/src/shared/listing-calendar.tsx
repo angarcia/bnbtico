@@ -11,11 +11,16 @@ import { addMonths, calendarWindow, effectiveDay, monthTitle, openingMonth } fro
 import type { Currency } from "../domain/currency";
 import type { PublicListing } from "../domain/listing";
 import { canTapDay, RANGE_BUSY_MESSAGE, tapRangeFree, type RangeState } from "../domain/range";
+import { formatMoney } from "../domain/money";
 import { hasBusyNight, listingStay, MONTHLY_ESTIMATE_NIGHTS, stayLine } from "../domain/stay-price";
-import { I } from "./icons";
+import { useDesktop } from "./desktop";
+import { FLAGS } from "./flags";
+import { I } from "./ui/icons";
 import { listingDaysQuery } from "./listing-query";
 import { MonthGrid, MonthLegend, WeekdayRow } from "./month-grid";
 import { stayDates, useStayDates } from "./stay-dates";
+import { IconButton, TextButton } from "./ui/button";
+import * as CALENDAR_COPY from "../domain/calendar-copy";
 
 /** Hoy en Costa Rica (UTC−6, sin horario de verano), igual que `costaRicaToday` de domain/inquiry: importarla desde allí
  *  ata este trozo al de la consulta y Rolldown vuelve a partir los de la hoja de contacto (medido: +0,07 KB en la zona
@@ -36,6 +41,7 @@ export function ListingCalendar({ listing: l, currency, fx, onStay }: { listing:
   const today = costaRicaToday(Date.now());
   const win = calendarWindow(today);
   const shared = useStayDates();
+  const desktop = useDesktop();
   const monthOf = (day: string) => {
     const m = day.slice(0, 7);
     return m < win.firstMonth ? win.firstMonth : m > win.lastMonth ? win.lastMonth : m;
@@ -92,7 +98,7 @@ export function ListingCalendar({ listing: l, currency, fx, onStay }: { listing:
     if (shared) write(NO_RANGE);
   };
   const warn = rejected || blocked;
-  const note = warn ? RANGE_BUSY_MESSAGE : stay && shared ? stayLine(stay, shared, currency, fx) : pending ? "Ahora elija la salida." : "";
+  const note = warn ? RANGE_BUSY_MESSAGE : stay && shared ? stayLine(stay, shared, currency, fx) : pending ? CALENDAR_COPY.pickCheckout : "";
   return (
     <>
       <MonthHead month={month} setMonth={setMonth} title={title} win={win} />
@@ -102,7 +108,11 @@ export function ListingCalendar({ listing: l, currency, fx, onStay }: { listing:
         today={today}
         days={days}
         base={base}
+        // Precios por fecha apagados (feature flag): el precio base va en la leyenda, no en cada noche.
+        prices={FLAGS.datePrices}
         currency={currency}
+        // En escritorio cabe el símbolo: «₡120 000» y no «120 000» (Ana, 2026-11-13); en el teléfono, sin él por espacio.
+        showCurrencySymbol={desktop}
         fx={fx}
         label={title}
         range={blocked ? NO_RANGE : value}
@@ -111,11 +121,11 @@ export function ListingCalendar({ listing: l, currency, fx, onStay }: { listing:
       />
       {/* Leyenda con «Quitar fechas» y la línea del total (o del aviso): las dos guardan su sitio con o sin fechas. */}
       <div className="cal-legend-row">
-        <MonthLegend />
+        <MonthLegend price={!FLAGS.datePrices && base !== null ? formatMoney(base, currency, fx) : undefined} />
         {value.arrival ? (
-          <button type="button" className="btn-text" onClick={clear}>
-            Quitar fechas
-          </button>
+          <TextButton tone="quiet" onClick={clear}>
+            {CALENDAR_COPY.clearDates}
+          </TextButton>
         ) : null}
       </div>
       <p className={`cal-stay${warn ? " is-busy" : ""}`} data-testid="stay-total" role={warn ? "alert" : undefined} aria-live={warn ? undefined : "polite"}>
@@ -129,13 +139,13 @@ function MonthHead({ month, setMonth, title, win }: { month: string; setMonth: (
   return (
     <div className="cal-month">
       <div className="row gap-4">
-        <button type="button" className="icon-btn cal-arrow" aria-label="Mes anterior" disabled={month <= win.firstMonth} onClick={() => setMonth(addMonths(month, -1))}>
+        <IconButton label={CALENDAR_COPY.prevMonth} placement="cal-arrow" disabled={month <= win.firstMonth} onClick={() => setMonth(addMonths(month, -1))}>
           <I.back size={20} />
-        </button>
+        </IconButton>
         <b className="display cal-title">{title}</b>
-        <button type="button" className="icon-btn cal-arrow" aria-label="Mes siguiente" disabled={month >= win.lastMonth} onClick={() => setMonth(addMonths(month, 1))}>
+        <IconButton label={CALENDAR_COPY.nextMonth} placement="cal-arrow" disabled={month >= win.lastMonth} onClick={() => setMonth(addMonths(month, 1))}>
           <I.chevron size={20} />
-        </button>
+        </IconButton>
       </div>
     </div>
   );

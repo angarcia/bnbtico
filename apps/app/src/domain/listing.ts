@@ -8,12 +8,13 @@
 // demás ids no cambian (el precio sigue siendo el 8), así los enlaces y los borradores retomados no caen en otra pantalla.
 // Módulo de dominio: sin imports de framework.
 import type { LatLng } from "./geo";
+import type { VariantSize } from "./image";
 import type { ZoneSource } from "./zones";
 import type { ListingEdit } from "./edit";
 import type { AdminHold } from "./admin-hold";
 
 export type Kind = "completo" | "habitacion" | "casa" | "apartamento"; // casa/apartamento: filas anteriores al diseño v1
-export type Feature = "pool" | "pets" | "wifi" | "ac" | "parking" | "ev" | "kids_free" | "beachfront" | "bbq";
+export type Feature = "pool" | "pets" | "wifi" | "ac" | "parking" | "ev" | "beachfront" | "bbq";
 export type MonthlyMode = "amount" | "contact";
 export type ListingStatus = "draft" | "review" | "changes" | "rejected" | "payment_due" | "active" | "inactive";
 /** Ids de pantalla estables; el 3 (mapa) se retiró el 2026-10-27. */
@@ -47,13 +48,12 @@ export const FEATURES: readonly [Feature, string][] = [
   ["ac", "Aire acondicionado"],
   ["parking", "Parqueo"],
   ["ev", "Cargador eléctrico"],
-  ["kids_free", "Niños pequeños gratis"],
   ["beachfront", "Frente al mar"],
   ["bbq", "Rancho/BBQ"],
 ];
 export const FEATURE_LABEL: Record<Feature, string> = Object.fromEntries(FEATURES) as Record<Feature, string>;
 /** Etiqueta corta para la rejilla de la ficha y la línea de la tarjeta. */
-export const FEATURE_SHORT: Record<Feature, string> = { ...FEATURE_LABEL, ac: "Aire acond.", kids_free: "Niños gratis", ev: "Cargador eléctrico" };
+export const FEATURE_SHORT: Record<Feature, string> = { ...FEATURE_LABEL, ac: "Aire acond.", ev: "Cargador eléctrico" };
 
 export const PROVINCES: readonly string[] = ["Guanacaste", "Puntarenas", "Limón", "Alajuela", "San José", "Heredia", "Cartago"];
 export const DEFAULT_PROVINCE = "Limón";
@@ -75,16 +75,6 @@ export const MONTHLY_LABEL = "Alquiler mensual";
 export const MAX_PHOTOS = 15;
 /** A published house keeps at least this many approved photos (removing the last is refused). */
 export const MIN_PHOTOS_PUBLISHED = 1;
-
-export const STATUS_LABELS: Record<ListingStatus, { label: string; badge: string }> = {
-  draft: { label: "Borrador", badge: "badge-mute" },
-  review: { label: "En revisión", badge: "badge-review" },
-  changes: { label: "Cambios pedidos", badge: "badge-review" },
-  rejected: { label: "Rechazada", badge: "badge-bad" },
-  payment_due: { label: "Pendiente de pago", badge: "badge-sun" },
-  active: { label: "Activa", badge: "badge-ok" },
-  inactive: { label: "Inactiva", badge: "badge-mute" },
-};
 
 export interface ListingDraft {
   kind: Kind | null;
@@ -124,6 +114,8 @@ export interface Photo {
   position: number;
   /** La variante de 800 (o el archivo de una foto anterior); otras con `variantUrl`. */
   url: string;
+  /** Las tres variantes; una foto sin aprobar las trae firmadas (historia #69). */
+  variants?: Readonly<Record<VariantSize, string>>;
 }
 
 export interface Listing extends ListingDraft {
@@ -207,10 +199,10 @@ export function normalize(d: ListingDraft): ListingDraft {
   return n;
 }
 
-/** Paso 6 (ticket 19): la misma regla en el dominio, el fake y `submit_listing`. Se cuentan caracteres (como char_length). */
+/** Paso 6 (ticket 19): la misma regla en el dominio, el fake y `submit_listing`. Se cuentan caracteres (como char_length).
+ *  La descripción es opcional y sin mínimo (historia #94, 2026-11-25): solo tiene tope. */
 export const TITLE_MIN = 5;
 export const TITLE_MAX = 32;
-export const DESCRIPTION_MIN = 80;
 export const DESCRIPTION_MAX = 2000;
 /** Las pantallas en tres etapas (revisión UX C4): la cabecera y el aviso «Seguir publicando» hablan de la etapa, no del paso. */
 export const WIZARD_STAGES: readonly { name: string; steps: readonly Step[] }[] = [
@@ -277,6 +269,21 @@ export interface PublicListing {
 export interface SearchListing extends PublicListing {
   stayTotalCrc: number | null;
 }
+
+/** Dónde sigue la búsqueda: la clave de orden de search_listings (Caribe primero, más nuevas, id) de la última casa de una
+ *  página. Opaco para la pantalla: solo se devuelve a `searchPublic` para pedir la siguiente. */
+export interface SearchCursor {
+  caribe: boolean;
+  createdAt: string;
+  id: string;
+}
+
+/** Una página de Explorar: como mucho 60 casas y, si quedan más, el cursor para pedir las siguientes. */
+export interface SearchPage {
+  listings: SearchListing[];
+  next: SearchCursor | null;
+}
+
 
 export interface PublicPhoto {
   path: string;

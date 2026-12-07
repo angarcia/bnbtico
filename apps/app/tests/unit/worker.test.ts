@@ -1,7 +1,7 @@
 // Costura HTTP del worker: peticiones en proceso a la app Hono, con el fake en lugar de PostgREST.
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, type CacheLike, type Env } from "../../src/server/app";
+import { createApp, type CacheLike, type Env, type RateLimiter } from "../../src/server/app";
 import type { Seeded } from "../contract/harness";
 import { addDays } from "../../src/domain/calendar";
 import { costaRicaToday } from "../../src/domain/inquiry";
@@ -9,7 +9,7 @@ import { fakeHarness } from "./fake-harness";
 
 const template = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 const SHELL = "<!doctype html><title>shell</title>";
-const ORIGIN = "https://pruebas.3bstays.com";
+const ORIGIN = "https://pruebas.3btico.com";
 
 function memoryCache(): CacheLike & { store: Map<string, Response> } {
   const store = new Map<string, Response>();
@@ -75,7 +75,7 @@ describe("worker · ficha /casa/CT-####", () => {
     expect(html).toContain("· orientativo");
     // Revisión UX A10: la persona que alquila, bajo el nombre (iniciales y nombre de pila), en vez de la etiqueta suelta.
     // Ronda de Ana 2026-11-02 (01): debajo del nombre, «Anfitrión · WhatsApp verificado».
-    expect(html).toMatch(/data-testid="host-line"[\s\S]*?class="avatar[^"]*"[^>]*>[A-ZÁÉÍÓÚÑ]{1,2}<\/span>[\s\S]*?<span class="muted">Anfitrión · WhatsApp verificado<\/span>/);
+    expect(html).toMatch(/data-testid="host-line"[\s\S]*?class="avatar[^"]*"[^>]*>[A-ZÁÉÍÓÚÑ]{1,2}<\/span>[\s\S]*?<span class="muted" title="Confirmamos que este número recibe mensajes de WhatsApp">Anfitrión · WhatsApp verificado<\/span>/);
     expect(html).not.toMatch(/class="badge badge-ok"[^>]*>[\s\S]{0,200}WhatsApp verificado/);
     // La zona va sola junto al pin; «Ubicación aproximada» queda bajo el mapa.
     expect(html).toMatch(/<span class="listing-zone" data-testid="listing-zone"><svg[^>]*>[\s\S]*?<\/svg>Playa Negra, Talamanca<\/span>/);
@@ -95,7 +95,7 @@ describe("worker · ficha /casa/CT-####", () => {
 
   it("el botón de contacto llega como caja apagada sin interacción (se activa al hidratar) y nada de la hoja", async () => {
     const html = await (await t.request(`/casa/${casa.publicId}`)).text();
-    expect(html).toMatch(/<span class="btn btn-wa is-pending" aria-hidden="true">[\s\S]*?Contactar por WhatsApp<\/span>/);
+    expect(html).toMatch(/<span aria-hidden="true" class="btn btn-wa btn-xl btn-block">[\s\S]*?Contactar por WhatsApp<\/span>/);
     expect(html).not.toMatch(/<button[^>]*>(?:(?!<\/button>)[\s\S])*Contactar por WhatsApp/);
     expect(html).not.toContain("Escríbale a");
     expect(html).not.toContain("disponible pronto");
@@ -104,7 +104,7 @@ describe("worker · ficha /casa/CT-####", () => {
   it("una casa que no recibe consultas llega con el botón deshabilitado «No disponible por ahora»", async () => {
     await t.h.owner("owner").setAvailable(casa.id, false);
     const html = await (await t.request(`/casa/${casa.publicId}`)).text();
-    expect(html).toMatch(/<button class="btn btn-wa" type="button" disabled="">[\s\S]*?No disponible por ahora<\/button>/);
+    expect(html).toMatch(/<button type="button" class="btn btn-wa btn-xl btn-block" disabled="">[\s\S]*?No disponible por ahora<\/button>/);
     expect(html).not.toContain("Contactar por WhatsApp");
   });
 
@@ -112,16 +112,16 @@ describe("worker · ficha /casa/CT-####", () => {
     const html = await (await t.request(`/casa/${casa.publicId}`)).text();
     const cover = casa.photoPaths[0]!;
     const desc = "Alojamiento completo en Playa Negra, Limón · 4 personas · ₡95\u00a0000 por noche · orientativo";
-    expect(html).toContain("<title>Casa &quot;Sol&quot; &lt;y&gt; Mar · 3bstays</title>");
+    expect(html).toContain("<title>Casa &quot;Sol&quot; &lt;y&gt; Mar · 3btico</title>");
     expect(html).toContain(`<meta name="description" content="${desc}" />`);
-    expect(html).toContain(`<link rel="canonical" href="https://3bstays.com/casa/${casa.publicId}" />`);
-    expect(html).toContain(`<meta property="og:url" content="https://3bstays.com/casa/${casa.publicId}" />`);
+    expect(html).toContain(`<link rel="canonical" href="https://3btico.com/casa/${casa.publicId}" />`);
+    expect(html).toContain(`<meta property="og:url" content="https://3btico.com/casa/${casa.publicId}" />`);
     expect(html).toContain('<meta property="og:title" content="Casa &quot;Sol&quot; &lt;y&gt; Mar" />');
     expect(html).toContain(`<meta property="og:description" content="${desc}" />`);
     expect(html).toContain(`<meta property="og:image" content="http://supabase.test/storage/v1/object/public/listings/${cover}" />`);
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
     expect(html).toContain(`<link rel="preload" as="image" href="http://supabase.test/storage/v1/object/public/listings/${cover}" fetchpriority="high" />`);
-    expect(html).not.toContain("<title>3bstays</title>");
+    expect(html).not.toContain("<title>3btico</title>");
   });
 
   it("con fotos subidas en tres variantes: Open Graph y precarga con la de 800, hero con srcset 480/800", async () => {
@@ -396,7 +396,7 @@ describe("worker · enlaces que no se muestran", () => {
     const html = await res.text();
     expect(html).toContain("Este enlace no existe");
     expect(html).toContain('<meta name="robots" content="noindex" />');
-    expect(html).toMatch(/<a href="\/explorar" class="btn btn-soft">Ver otras casas en el Caribe<\/a>/);
+    expect(html).toMatch(/<a href="\/explorar" class="btn btn-primary">Ver otras casas en el Caribe<\/a>/);
     expect(ssrData(html)).toEqual({ page: "missing" });
   });
 
@@ -423,7 +423,7 @@ describe("worker · enlaces que no se muestran", () => {
       expect(html).toContain("Este enlace ya no está activo");
       expect(ssrData(html)).toEqual({ page: "blocked", reason: "other" });
       expect(html).toContain("Este anuncio no está disponible en este momento.");
-      expect(html).toMatch(/<a href="\/explorar" class="btn btn-soft">Ver otras casas en el Caribe<\/a>/);
+      expect(html).toMatch(/<a href="\/explorar" class="btn btn-primary">Ver otras casas en el Caribe<\/a>/);
     }
   });
 
@@ -440,7 +440,7 @@ describe("worker · enlaces que no se muestran", () => {
     expect(a.status).toBe(410);
     const ha = await a.text();
     expect(ssrData(ha)).toEqual({ page: "blocked", reason: "stopped" });
-    expect(ha).toContain("El anfitrión paró la suscripción de este anuncio, así que el enlace ya no muestra la ficha ni permite contactarlo desde 3bstays.");
+    expect(ha).toContain("El anfitrión paró la suscripción de este anuncio, así que el enlace ya no muestra la ficha ni permite contactarlo desde 3btico.");
     expect(ha).toContain("Si ya habló con el anfitrión por WhatsApp");
     expect(ha).not.toContain("Contactar por WhatsApp");
 
@@ -483,7 +483,7 @@ describe("worker · enlaces que no se muestran", () => {
     expect(html).toContain("No pudimos cargar esta casa");
     // Revisión UX N4: reintentar (enlace a la misma página) y, en contorno, ir a Explorar.
     expect(html).toMatch(/<a href="" class="btn btn-primary">Intentar de nuevo<\/a>/);
-    expect(html).toMatch(/<a href="\/explorar" class="btn btn-ghost">Ir a Explorar<\/a>/);
+    expect(html).toMatch(/<a href="\/explorar" class="btn btn-secondary">Ir a Explorar<\/a>/);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(t.cache.store.size).toBe(0);
   });
@@ -562,8 +562,8 @@ describe("worker · sitemap, robots y shell", () => {
     expect(res.headers.get("cache-control")).toBe("public, max-age=3600, s-maxage=3600");
     const xml = await res.text();
     expect(xml.match(/<loc>/g)).toHaveLength(2);
-    expect(xml).toContain("<loc>https://3bstays.com/</loc>");
-    expect(xml).toContain(`<loc>https://3bstays.com/casa/${a.publicId}</loc>`);
+    expect(xml).toContain("<loc>https://3btico.com/</loc>");
+    expect(xml).toContain(`<loc>https://3btico.com/casa/${a.publicId}</loc>`);
   });
 
   it("robots.txt bloquea todo fuera de producción", async () => {
@@ -610,9 +610,23 @@ describe("worker · cabeceras de seguridad del HTML", () => {
 });
 
 describe("worker · balizas /vitals, /errors y /events", () => {
+  const allowAll: RateLimiter = { limit: async () => ({ success: true }) };
+  /** Como la vinculación de Workers: un contador por clave fuera del isolate, compartido por todas las instancias. */
+  function sharedLimiter(max: number) {
+    const counts = new Map<string, number>();
+    const keys: string[] = [];
+    const limiter: RateLimiter = {
+      async limit({ key }) {
+        keys.push(key);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+        return { success: counts.get(key)! <= max };
+      },
+    };
+    return { limiter, keys };
+  }
   type Written = { table: string; row: Record<string, unknown> };
-  function beacons(writer: "ok" | "none" = "ok") {
-    const t = setup();
+  function beacons(writer: "ok" | "none" = "ok", limiter: RateLimiter | null = allowAll) {
+    const t = setup(limiter ? { BEACON_LIMITER: limiter } : {});
     const written: Written[] = [];
     const app = createApp({
       listings: () => t.h.anon,
@@ -622,7 +636,12 @@ describe("worker · balizas /vitals, /errors y /events", () => {
     });
     const post = (path: string, body: string, headers: Record<string, string> = {}) =>
       app.request(`${ORIGIN}${path}`, { method: "POST", body, headers: { "content-type": "text/plain", "cf-ipcountry": "CR", ...headers } }, t.env);
-    return { post, written };
+    const request = (path: string, body: ReadableStream<Uint8Array>, headers: Record<string, string> = {}) => {
+      // Un cuerpo en stream necesita `duplex` en Node; los tipos de RequestInit aún no lo traen.
+      const init: RequestInit & { duplex: "half" } = { method: "POST", body, duplex: "half", headers: { "content-type": "text/plain", ...headers } };
+      return app.request(`${ORIGIN}${path}`, init, t.env);
+    };
+    return { post, request, written };
   }
 
   const valid = {
@@ -656,6 +675,33 @@ describe("worker · balizas /vitals, /errors y /events", () => {
       expect((await b.post(path, "{}", { "content-length": "999999" })).status).toBe(413);
       expect(b.written).toHaveLength(0);
     });
+
+    // Historia #71: el tope se comprueba al leer, no solo con Content-Length, y la lectura se corta al pasarlo.
+    it(`${path}: un cuerpo por trozos sin Content-Length o con uno falso se corta al pasar 8192 bytes, sin escribir`, async () => {
+      const b = beacons();
+      const chunk = new TextEncoder().encode("x".repeat(1024));
+      const stream = (counter: { pulled: number }) =>
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            if (counter.pulled >= 1024 * 1024) return controller.close();
+            counter.pulled += chunk.length;
+            controller.enqueue(chunk);
+          },
+        });
+      const variants: Record<string, string>[] = [{}, { "content-length": "100" }];
+      for (const headers of variants) {
+        const counter = { pulled: 0 };
+        const res = await b.request(path, stream(counter), headers);
+        expect(res.status).toBe(413);
+        expect(counter.pulled).toBeLessThanOrEqual(8192 + 2 * chunk.length);
+      }
+      // Justo en el tope sí se acepta (mismo cuerpo válido, rellenado hasta 8192 bytes exactos).
+      const base = JSON.stringify(valid[path]);
+      const exact = `${base.slice(0, -1)},"pad":"${"x".repeat(8192 - base.length - 9)}"}`;
+      expect(new TextEncoder().encode(exact).length).toBe(8192);
+      expect((await b.post(path, exact, { origin: ORIGIN })).status).toBe(204);
+      expect(b.written).toHaveLength(1);
+    });
   }
 
   it("/events: inquiry_created (fase 3) se escribe con la casa y nada personal", async () => {
@@ -688,7 +734,7 @@ describe("worker · balizas /vitals, /errors y /events", () => {
   });
 
   it("/events: si la base rechaza la fila (p. ej. un nombre nuevo sin su migración) responde 204 igual y lo registra", async () => {
-    const t = setup();
+    const t = setup({ BEACON_LIMITER: allowAll });
     const errors: string[] = [];
     const spy = vi.spyOn(console, "error").mockImplementation((m: unknown) => void errors.push(String(m)));
     try {
@@ -725,6 +771,99 @@ describe("worker · balizas /vitals, /errors y /events", () => {
     expect((await b.post("/events", JSON.stringify(valid["/events"]))).status).toBe(204);
   });
 
+  // Historia #71: límite de frecuencia por IP para las tres rutas juntas (120 por minuto en wrangler.jsonc).
+  it("por encima del límite responde 429 sin leer el cuerpo ni escribir, con Origin ausente o el propio", async () => {
+    const { limiter, keys } = sharedLimiter(2);
+    const b = beacons("ok", limiter);
+    const ip = { "cf-connecting-ip": "203.0.113.7" };
+    expect((await b.post("/vitals", JSON.stringify(valid["/vitals"]), ip)).status).toBe(204);
+    expect((await b.post("/events", JSON.stringify(valid["/events"]), { ...ip, origin: ORIGIN })).status).toBe(204);
+    expect((await b.post("/errors", JSON.stringify(valid["/errors"]), ip)).status).toBe(429);
+    expect((await b.post("/events", "{rota", ip)).status).toBe(429);
+    expect(b.written).toHaveLength(2);
+    expect(new Set(keys)).toEqual(new Set(["beacon:203.0.113.7"]));
+    // Otra IP tiene su propia cuenta; la IP no se guarda en la fila.
+    expect((await b.post("/events", JSON.stringify(valid["/events"]), { "cf-connecting-ip": "198.51.100.2" })).status).toBe(204);
+    expect(b.written).toHaveLength(3);
+    expect(JSON.stringify(b.written)).not.toMatch(/203\.0\.113|198\.51\.100/);
+  });
+
+  it("el límite no vive en el isolate: dos instancias del worker comparten la cuenta de la vinculación", async () => {
+    const { limiter } = sharedLimiter(3);
+    const one = beacons("ok", limiter);
+    const two = beacons("ok", limiter);
+    const ip = { "cf-connecting-ip": "203.0.113.9" };
+    const statuses = await Promise.all([one, two, one, two, one].map(async (b) => (await b.post("/events", JSON.stringify(valid["/events"]), ip)).status));
+    expect(statuses.filter((s) => s === 204)).toHaveLength(3);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(2);
+    expect(one.written.length + two.written.length).toBe(3);
+  });
+
+  it("si el limitador falla o no está, descarta sin escribir (204) y lo registra una vez", async () => {
+    const errors: string[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((m: unknown) => void errors.push(String(m)));
+    try {
+      const broken = beacons("ok", { limit: () => Promise.reject(new Error("rate limit unavailable")) });
+      expect((await broken.post("/events", JSON.stringify(valid["/events"]))).status).toBe(204);
+      expect((await broken.post("/vitals", JSON.stringify(valid["/vitals"]))).status).toBe(204);
+      expect(broken.written).toEqual([]);
+      expect(errors.filter((e) => e.includes("beacon_discarded") && e.includes("rate limit unavailable"))).toHaveLength(1);
+      const missing = beacons("ok", null);
+      expect((await missing.post("/events", JSON.stringify(valid["/events"]))).status).toBe(204);
+      expect(missing.written).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+});
+
+describe("worker · sincronización de fotos (historia #69)", () => {
+  const allowAll: RateLimiter = { limit: async () => ({ success: true }) };
+  function photos(opts: { limiter?: RateLimiter | null; sync?: "ok" | "none" } = {}) {
+    const t = setup(opts.limiter === null ? {} : { BEACON_LIMITER: opts.limiter ?? allowAll });
+    const calls: string[] = [];
+    const keys: string[] = [];
+    const limiter = opts.limiter ?? allowAll;
+    const app = createApp({
+      listings: () => t.h.anon,
+      cache: () => null,
+      purgeFetch: fetch,
+      photoSync: () => (opts.sync === "none" ? null : { run: async () => (calls.push("run"), { moved: 1, failed: 0, remaining: 0, errors: [] }) }),
+    });
+    const env = opts.limiter === null ? t.env : { ...t.env, BEACON_LIMITER: { limit: (o: { key: string }) => (keys.push(o.key), limiter.limit(o)) } };
+    const post = (headers: Record<string, string> = {}) => app.request(`${ORIGIN}/api/fotos/sincronizar`, { method: "POST", headers: { "cf-connecting-ip": "203.0.113.5", ...headers } }, env);
+    return { post, calls, keys };
+  }
+
+  it("lanza una pasada y responde 202, con su propia clave de límite", async () => {
+    const p = photos();
+    const res = await p.post({ origin: ORIGIN });
+    expect(res.status).toBe(202);
+    await vi.waitFor(() => expect(p.calls).toEqual(["run"]));
+    expect(p.keys).toEqual(["fotos:203.0.113.5"]);
+  });
+
+  it("por encima del límite, 429 sin pasada; sin limitador o sin clave de servicio, 204 sin pasada", async () => {
+    const limited = photos({ limiter: { limit: async () => ({ success: false }) } });
+    expect((await limited.post()).status).toBe(429);
+    const noLimiter = photos({ limiter: null });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      expect((await noLimiter.post()).status).toBe(204);
+    } finally {
+      spy.mockRestore();
+    }
+    const noKey = photos({ sync: "none" });
+    expect((await noKey.post()).status).toBe(204);
+    expect([...limited.calls, ...noLimiter.calls, ...noKey.calls]).toEqual([]);
+  });
+
+  it("rechaza otro origen", async () => {
+    const p = photos();
+    expect((await p.post({ origin: "https://malo.example" })).status).toBe(403);
+    expect(p.calls).toEqual([]);
+  });
 });
 
 describe("worker · botón de propietarios de la portada", () => {

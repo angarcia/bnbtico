@@ -45,7 +45,7 @@ export const SUBSCRIPTION_MESSAGES = {
   dayPassed: "Solo cambia con los días una casa activa.",
   /** payment_setup_context sin sesión. */
   session: "Su sesión venció. Ingrese de nuevo.",
-  /** test_set_offer_days_left sin el secreto 3bstays_test_clock en Vault (producción). */
+  /** test_set_offer_days_left sin el secreto 3btico_test_clock en Vault (producción). */
   testClockOff: "El reloj de pruebas no está habilitado.",
 } as const;
 
@@ -181,13 +181,21 @@ export const BLOCKED_LINE = "Parada mientras la casa esté bloqueada · no se co
 
 const FEE_LINE = () => `${formatCRC(MONTHLY_FEE_CRC)} al mes por casa, sin permanencia`;
 
+/** Tarjeta de una casa pendiente de pago: la oferta terminó (`promoEnded`, la fecha ya escrita) o falta el método. */
+export function paymentDueCard(promoEnded: string | null, monthlyPriceCrc: number): { title: string; body: string } {
+  return {
+    title: promoEnded ? `Su oferta gratuita terminó el ${promoEnded}` : "Falta el método de pago",
+    body: `La ficha está oculta y el enlace no funciona hasta que añada un método de pago. ${formatCRC(monthlyPriceCrc)} al mes, sin permanencia; puede parar cuando quiera.`,
+  };
+}
+
 /** Tarjeta de aviso en la app durante los 90 días; null fuera de la ventana. Nunca lleva el texto del WhatsApp. */
 export function reminderCard(days: number): { title: string; body: string } | null {
   if (reminderThreshold(days) === null) return null;
   const when = days === 0 ? "hoy" : days === 1 ? "mañana" : `en ${days} días`;
   return {
     title: `Su oferta gratuita termina ${when}`,
-    body: `No se le cobrará nada hasta entonces. Añada un método de pago antes de esa fecha para que su casa siga saliendo en 3bstays; después, ${FEE_LINE()}. También se lo recordamos por WhatsApp.`,
+    body: `No se le cobrará nada hasta entonces. Añada un método de pago antes de esa fecha para que su casa siga saliendo en 3btico; después, ${FEE_LINE()}. También se lo recordamos por WhatsApp.`,
   };
 }
 
@@ -202,11 +210,11 @@ export interface ReminderMessage {
 /** Texto del aviso por WhatsApp; el que guarda la base para el envío debe ser idéntico (tickets 02/03). */
 export function reminderWhatsApp(m: ReminderMessage): string {
   const name = m.name?.trim();
-  const hello = name ? `Hola, ${name}. Somos 3bstays.` : "Hola. Somos 3bstays.";
+  const hello = name ? `Hola, ${name}. Somos 3btico.` : "Hola. Somos 3btico.";
   if (m.daysBefore === 0) {
-    return `${hello} La oferta gratuita de «${m.title}» termina hoy. Si no añade un método de pago, desde mañana su casa deja de mostrarse en 3bstays: ${m.link} Hoy todavía no se le cobra nada; después, ${FEE_LINE()}; puede pararla cuando quiera.`;
+    return `${hello} La oferta gratuita de «${m.title}» termina hoy. Si no añade un método de pago, desde mañana su casa deja de mostrarse en 3btico: ${m.link} Hoy todavía no se le cobra nada; después, ${FEE_LINE()}; puede pararla cuando quiera.`;
   }
-  return `${hello} La oferta gratuita de «${m.title}» termina el ${longDate(m.endsOn) ?? m.endsOn}: hasta entonces no se le cobra nada. Para que su casa siga saliendo en 3bstays después, añada un método de pago aquí: ${m.link} Desde esa fecha, ${FEE_LINE()}; puede pararla cuando quiera.`;
+  return `${hello} La oferta gratuita de «${m.title}» termina el ${longDate(m.endsOn) ?? m.endsOn}: hasta entonces no se le cobra nada. Para que su casa siga saliendo en 3btico después, añada un método de pago aquí: ${m.link} Desde esa fecha, ${FEE_LINE()}; puede pararla cuando quiera.`;
 }
 
 /** Enlace del aviso: `<base>/propietario/suscripcion#pago=CT-####`. */

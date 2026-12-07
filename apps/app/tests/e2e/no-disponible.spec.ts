@@ -2,6 +2,7 @@ import { expect, test, type Page } from "./helpers/test";
 import type { CalendarHarness } from "../contract/harness";
 import { sql } from "../db/local";
 import { postgrestHarness } from "../db/postgrest-harness";
+import { expectErrorUnder } from "./helpers/field-error";
 import { injectSession } from "./helpers/session";
 import { addDays, addMonths } from "../../src/domain/calendar";
 import { longDate, shortDate } from "../../src/domain/dates";
@@ -78,7 +79,8 @@ test("pausar con fecha → «Pausada hasta el …» → fuera de Explorar y fich
   await closeRow(page).click();
   await date.fill(today());
   await sheet(page).getByRole("button", { name: "Pausar la casa" }).click();
-  await expect(sheet(page).locator('.note[role="alert"]')).toHaveText("La fecha para volver a publicarla debe ser a partir de mañana y dentro de un año.");
+  // El error va debajo del campo de la fecha y queda enlazado a él (historia 07, paso 4).
+  await expectErrorUnder(page, date, "La fecha para volver a publicarla debe ser a partir de mañana y dentro de un año.");
   // Tab no sale de la hoja.
   for (let i = 0; i < 5; i++) await page.keyboard.press("Tab");
   // Con el foco en un campo de la fecha (dentro del input) `:focus` no lo ve en Chrome: se mira el elemento activo.
@@ -95,10 +97,10 @@ test("pausar con fecha → «Pausada hasta el …» → fuera de Explorar y fich
   await expect.poll(async () => (await h.anon.getPublic(casa.publicId))?.available).toBe(false);
   await page.screenshot({ path: "test-results/no-disponible-cerrada.png" });
 
-  // Mis casas (una sola casa: la lista con su tarjeta) lo dice en la etiqueta de la foto.
+  // «Mi casa» (una sola casa: su gestión, historia 01 de la revisión 2026-11-17) lo dice en la etiqueta de la foto.
   await page.goto("/propietario/casas");
-  await expect(page.getByRole("article").getByRole("heading", { name: "Casa Reapertura" })).toBeVisible();
-  await expect(page.getByRole("article").getByTestId("card-label")).toHaveText(`Pausada hasta el ${shortDate(reopen)}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Casa Reapertura" })).toBeVisible();
+  await expect(page.locator(".detail-photo .state")).toHaveText(`Pausada hasta el ${shortDate(reopen)}`);
 
   // Pausada: no sale en Explorar (ticket 20), pero su ficha se abre y dice que no está disponible por ahora.
   await page.goto("/explorar?prov=Todas");

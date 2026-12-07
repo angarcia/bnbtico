@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./helpers/test";
+import { BUILD_FLAGS, onlyRooms } from "./helpers/flags";
 import type { ListingsHarness } from "../contract/harness";
 import { sql, TEST_PHONES } from "../db/local";
 import { postgrestHarness } from "../db/postgrest-harness";
@@ -37,8 +38,10 @@ async function expectNoScroll(page: Page, what: string) {
 }
 
 const continuar = (page: Page) => page.getByRole("button", { name: "Continuar" }).click();
-async function count(page: Page, label: string, n: number) {
-  for (let i = 0; i < n; i++) await page.getByRole("button", { name: `Más ${label}` }).click();
+/** El nombre del «+» de cada contador (Stepper: «Una persona más», historia 07 paso 4). */
+const MORE = { personas: "Una persona más", dormitorios: "Un dormitorio más", baños: "Un baño más" } as const;
+async function count(page: Page, label: keyof typeof MORE, n: number) {
+  for (let i = 0; i < n; i++) await page.getByRole("button", { name: MORE[label] }).click();
 }
 const idFrom = (page: Page) => /\/publicar\/([0-9a-f-]{36})\//.exec(page.url())![1]!;
 
@@ -69,11 +72,14 @@ test("las ocho pantallas: se guardan por detrás, sin scroll con y sin teclado, 
 
   // 1 Alojamiento: solo el tipo, explícito y sin preselección (la modalidad ya no se pregunta: toda casa es por noches).
   await expect(page.getByRole("heading", { name: "¿Cómo alquila?" })).toHaveCount(0);
-  await expect(page.locator('label.choice[aria-pressed="true"]')).toHaveCount(0);
-  await continuar(page);
-  await expect(alert(page)).toHaveText("Elija Alojamiento completo o Habitación.");
-  await page.getByText("Alojamiento completo", { exact: true }).click();
-  await expect(page.locator('label.choice[aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.locator('label.choice:has(input:checked)')).toHaveCount(0);
+  // Con las habitaciones apagadas (feature flags, #62) el tipo no se pregunta: el paso 1 sigue sin elegir nada.
+  if (BUILD_FLAGS.rooms) {
+    await continuar(page);
+    await expect(page.locator('.publish-kind .field-error[role="alert"]')).toHaveText("Elija Alojamiento completo o Habitación.");
+    await page.getByText("Alojamiento completo", { exact: true }).click();
+    await expect(page.locator('label.choice:has(input:checked)')).toHaveCount(1);
+  }
   await continuar(page);
   await expect(page).toHaveURL(/\/2$/);
   await expect(page.locator(".stage-label")).toHaveText("2 de 4");
@@ -90,8 +96,8 @@ test("las ocho pantallas: se guardan por detrás, sin scroll con y sin teclado, 
   await expect(page.locator('input[name="lat"]')).not.toHaveValue("");
   await expect(page.locator(".place-line")).toHaveText("Limón, Limón");
   // La zona más cercana del pin, de la lista (zones), ya elegida.
-  const chosenZone = page.getByRole("combobox", { name: "Zona" }).locator("option:checked");
-  await expect(chosenZone).toHaveAttribute("value", /^list:701-/);
+  const chosenZone = page.getByTestId("zone-picker-trigger").locator(".picker-name");
+  await expect(page.locator('input[name="zoneId"]')).toHaveValue(/^701-/);
   const zoneName = (await chosenZone.textContent())!;
   await expectNoScroll(page, "paso 2 con el pin");
   await continuar(page);
@@ -135,7 +141,7 @@ test("las ocho pantallas: se guardan por detrás, sin scroll con y sin teclado, 
   expect(await h.owner("owner").getOwn(id)).toMatchObject({ kind: "completo", acceptsNightly: true, acceptsMonthly: false, province: "Limón", district: "Limón", zone: zoneName, zoneSource: "list", capacity: 5, bedrooms: 2, bathrooms: 2, features: ["parking", "beachfront"], parkingPaid: false });
   await page.getByRole("link", { name: "Atrás" }).click();
   await expect(page).toHaveURL(/\/5$/);
-  await expect(page.locator('label.chip[aria-pressed="true"]')).toHaveCount(2);
+  await expect(page.locator('label.chip:has(input:checked)')).toHaveCount(2);
 
   // «Nueva casa» (el «+» de Mis casas) con un borrador pendiente ofrece seguirlo; abrir esa pantalla no crea borradores.
   await page.goto("/propietario/casas");
@@ -149,14 +155,14 @@ test("las ocho pantallas: se guardan por detrás, sin scroll con y sin teclado, 
   expect((await h.owner("owner").listOwn()).length).toBe(1);
 
   await page.goto(`/propietario/publicar/${id}/6`);
-  // Ticket 19 y publicar v2: nombre de 5 a 32 y descripción opcional (vacía, o de 80 a 2000), con contador.
+  // Ticket 19 y publicar v2: nombre de 5 a 32 y descripción opcional y sin mínimo (como mucho 2000, historia #94), con contador.
   await title.fill("Casa");
   await expect(page.locator("#pub-title-count")).toHaveText("4 / 32 · mínimo 5");
   await expect(page.locator("#pub-description-count")).toHaveText("Puede añadirla después");
-  // Revisión UX N3: tres preguntas guía (sin texto para copiar) y, por debajo de 80, cuántos caracteres faltan.
+  // Revisión UX N3: tres preguntas guía (sin texto para copiar). Sin mínimo: el contador solo cuenta hasta 2000.
   await expect(page.getByLabel("Descripción")).toHaveAttribute("placeholder", "¿Cómo es por dentro? ¿Qué hay cerca (playa, pulpería, parada de bus)? ¿Qué incluye o qué debe saber el cliente?");
   await page.getByLabel("Descripción").fill("Casa de madera a 80 m de la playa.");
-  await expect(page.locator("#pub-description-count")).toHaveText("Faltan 46 caracteres");
+  await expect(page.locator("#pub-description-count")).toHaveText("34 / 2000");
   // Un nombre o una descripción fuera de regla tampoco frenan «Continuar»: se avisa en «Revisar y enviar».
   await title.fill(TITLE);
   await page.getByLabel("Descripción").fill("Casa de madera a 80 m de la playa, con rancho, hamacas y un jardín grande donde se ven monos.");
@@ -185,7 +191,7 @@ test("las ocho pantallas: se guardan por detrás, sin scroll con y sin teclado, 
   const nightly = page.getByLabel("Precio por noche");
   const monthly = page.getByLabel("Precio al mes (opcional)");
   const accepts = page.getByRole("group", { name: "¿Acepta alquiler por meses?" });
-  await expect(accepts.getByRole("radio", { name: "No" })).toBeChecked();
+  await expect(accepts.getByRole("button", { name: "No", pressed: true })).toBeVisible();
   await expect(monthly).toHaveCount(0);
   await expect(nightly).toHaveAttribute("enterkeyhint", "done");
   await nightly.fill("85.000");
@@ -245,10 +251,10 @@ test("las ocho pantallas: se guardan por detrás, sin scroll con y sin teclado, 
   await expect(page.getByRole("heading", { name: "¡Listo! Su casa está en revisión" })).toBeVisible();
   expect(await h.owner("owner").getOwn(id)).toMatchObject({ status: "review", title: TITLE, nightlyPriceCrc: 85000, acceptsMonthly: false, monthlyPriceCrc: null, photoCount: 4 });
   await page.getByRole("link", { name: "Ir a Mis casas" }).click();
-  // Una sola casa: Mis casas es la lista con su tarjeta, «En revisión» sobre la foto.
-  await expect(page.getByRole("heading", { level: 1, name: "Mis casas" })).toBeVisible();
-  await expect(page.getByRole("article").getByRole("heading", { name: TITLE })).toBeVisible();
-  await expect(page.getByRole("article").getByTestId("card-label")).toHaveText("En revisión");
+  // Una sola casa: «Mi casa» abre su gestión (historia 01 de la revisión 2026-11-17), «En revisión» sobre la foto.
+  await expect(page).toHaveURL(/\/propietario\/casas$/);
+  await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
+  await expect(page.locator(".detail-photo .state")).toHaveText("En revisión");
 });
 
 test("nombre: se detiene en 32 y muestra 32 / 32", async ({ page }) => {
@@ -268,7 +274,7 @@ test("sin fotos no se envía; sin descripción sí (aviso en ocre)", async ({ pa
     await page.goto("/propietario/publicar");
     await expect(page).toHaveURL(/\/propietario\/publicar\/[0-9a-f-]+\/1$/);
     const id = idFrom(page);
-    await page.getByText("Alojamiento completo", { exact: true }).click();
+    if (BUILD_FLAGS.rooms) await page.getByText("Alojamiento completo", { exact: true }).click();
     await continuar(page);
     await expect(page).toHaveURL(/\/2$/);
     await expect(page.locator(".map-box.leaflet-container")).toBeVisible();
@@ -507,7 +513,7 @@ async function tapNewHouse(page: Page, slow: { created: boolean }, instant: bool
   if (!instant) await expect(page.locator(".owner-skeleton")).toBeVisible();
   await expect(page.locator(".stage-label")).toHaveText("1 de 4");
   await expect(page).toHaveURL(/\/propietario\/publicar\/[0-9a-f-]{36}\/1$/);
-  await expect(page.locator("label.choice", { hasText: "Alojamiento completo" })).toBeVisible();
+  await expect(BUILD_FLAGS.rooms ? page.locator("label.choice", { hasText: "Alojamiento completo" }) : page.locator('input[name="kind"][value="completo"]')).toBeAttached();
   if (instant) expect(slow.created).toBe(false);
   const id = idFrom(page);
   expect(await entryCardsSeen(page)).toEqual([]);
@@ -530,7 +536,8 @@ test("«Nueva casa»: lo que se elige en el paso 1 mientras se crea el borrador 
   const slow = await slowCreate(page);
   await page.goto("/propietario/casas");
   await page.getByRole("link", { name: "Nueva casa" }).click();
-  await page.locator("label.choice", { hasText: "Alojamiento completo" }).click();
+  // Con las habitaciones apagadas (feature flags, #62) el tipo no se pregunta.
+  if (BUILD_FLAGS.rooms) await page.locator("label.choice", { hasText: "Alojamiento completo" }).click();
   await continuar(page);
   await expect(page).toHaveURL(/\/propietario\/publicar\/[0-9a-f-]{36}\/2$/);
   expect(slow.created).toBe(false);
@@ -610,6 +617,7 @@ test("«Volver» de Publicar casa: atrás si se abrió desde la app; abierta dir
 });
 
 test("retomar un borrador empezado en otro dispositivo, y «Corregir y reenviar» abre el asistente con todo relleno", async ({ page }) => {
+  onlyRooms();
   const pending = await h.seed({ status: "draft", draft: { title: "Borrador del otro teléfono", kind: "habitacion", bathroomShared: true } });
   const changes = await h.seed({ status: "changes", draft: { title: "Cabina con cambios" } });
   await page.goto("/propietario/publicar");
@@ -619,16 +627,16 @@ test("retomar un borrador empezado en otro dispositivo, y «Corregir y reenviar�
   // El borrador sembrado no tiene fotos, que son obligatorias para enviar (2026-10-30): abre en la pantalla de las fotos.
   await expect(page).toHaveURL(new RegExp(`/propietario/publicar/${pending.id}/7$`));
   await page.goto(`/propietario/publicar/${pending.id}/1`);
-  await expect(page.locator('label.choice[aria-pressed="true"]')).toHaveText([/Habitación/]);
+  await expect(page.locator('label.choice:has(input:checked)')).toHaveText([/Habitación/]);
   await expect(page.locator(".ready-list")).toHaveCount(0); // con algo ya rellenado, no repite qué tener a mano
   await page.goto(`/propietario/publicar/${pending.id}/4`);
   await expect(page.getByText("Baño de la habitación")).toBeVisible();
-  await expect(page.locator('label.chip[aria-pressed="true"]')).toHaveText("Compartido");
+  await expect(page.getByRole("group", { name: "Baño de la habitación" }).getByRole("button", { pressed: true })).toHaveText("Compartido");
 
   await page.goto(`/propietario/casas/${changes.id}`);
   await page.getByRole("button", { name: "Corregir y reenviar" }).click();
   await expect(page).toHaveURL(new RegExp(`/propietario/publicar/${changes.id}/1$`));
-  await expect(page.locator('label.choice[aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.locator('label.choice:has(input:checked)')).toHaveCount(1);
   await page.goto(`/propietario/publicar/${changes.id}/6`);
   await expect(page.getByLabel("Nombre de la casa")).toHaveValue("Cabina con cambios");
   await page.goto(`/propietario/publicar/${changes.id}/9`);
@@ -663,8 +671,8 @@ test("«Cerrar» en la cabecera espera al guardado en curso y vuelve a Mis casas
   await expect(page).toHaveURL(/\/7$/);
   release();
   await expect(page).toHaveURL(/\/propietario\/casas$/);
-  // Mis casas: la tarjeta del borrador, ya con el nombre guardado.
-  await expect(page.getByRole("article").getByRole("heading", { name: "Cabina que se cierra" })).toBeVisible();
+  // «Mi casa» (una sola casa, historia 01 de la revisión 2026-11-17): la gestión del borrador, ya con el nombre guardado.
+  await expect(page.getByRole("heading", { level: 1, name: "Cabina que se cierra" })).toBeVisible();
   expect((await h.owner("owner").getOwn(draft.id))?.title).toBe("Cabina que se cierra");
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.goto("/propietario/publicar");
@@ -730,15 +738,16 @@ test("corregir desde «Revisar y enviar»: «Continuar» guarda y vuelve al resu
 });
 
 test("Habitación no pregunta habitaciones ni baños (son 1); Alojamiento completo sí, y cambiar de tipo lo respeta", async ({ page }) => {
+  onlyRooms();
   const room = await h.seed({ status: "draft", photos: 1, draft: { kind: "habitacion", bathroomShared: true, bedrooms: null, bathrooms: null, capacity: null } });
   await page.goto(`/propietario/publicar/${room.id}/4`);
   await expect(page.getByRole("heading", { name: "¿Cuántos caben?" })).toBeVisible();
   await expect(page.getByText("Personas", { exact: true })).toBeVisible();
   await expect(page.getByText("Baño de la habitación")).toBeVisible();
   await expect(page.getByText("Dormitorios", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Más dormitorios" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Un dormitorio más" })).toHaveCount(0);
   await expect(page.getByText("Baños", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Más baños" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Un baño más" })).toHaveCount(0);
   await expectNoScroll(page, "paso 4 de una Habitación");
   await count(page, "personas", 2);
   await continuar(page);
@@ -765,13 +774,14 @@ test("Habitación no pregunta habitaciones ni baños (son 1); Alojamiento comple
   await expect.poll(async () => await h.owner("owner").getOwn(room.id)).toMatchObject({ kind: "completo", bedrooms: 2, bathrooms: 2 });
 });
 
-test("lo que no es obligatorio (capacidad, parqueo, descripción) sale en ocre y no impide enviar", async ({ page }) => {
-  const draft = await h.seed({ status: "draft", photos: 2, draft: { capacity: null, features: ["parking"], parkingPaid: null, description: "Corta." } });
+test("lo que no es obligatorio (capacidad, parqueo, descripción vacía) sale en ocre y no impide enviar", async ({ page }) => {
+  // La descripción vacía avisa; una corta ya no (sin mínimo, historia #94).
+  const draft = await h.seed({ status: "draft", photos: 2, draft: { capacity: null, features: ["parking"], parkingPaid: null, description: "" } });
   await page.goto(`/propietario/publicar/${draft.id}/9`);
   await expect(page.locator(".review-row.is-missing")).toHaveCount(0);
   const warned = page.locator(".review-row.is-warn");
   await expect(warned).toHaveCount(3);
-  await expect(warned.locator(".review-text")).toHaveText(["Completar la capacidad", "Indicar si se paga", "Revisar la descripción"]);
+  await expect(warned.locator(".review-text")).toHaveText(["Completar la capacidad", "Indicar si se paga", "Añadir una descripción"]);
   // Progreso: ningún tramo vacío, porque no falta nada obligatorio.
   await expect(page.locator(".progress span.on")).toHaveCount(8);
   await page.getByRole("button", { name: "Enviar a revisión" }).click();
@@ -801,7 +811,7 @@ test("la entrada de lado de cada paso no ensancha la página, y la barra «Atrá
         progressBelowClose: progress.top >= close.bottom,
         stageBelowProgress: stage.top >= progress.bottom,
         contentBelowStage: heading.top >= stage.bottom,
-        targets: [...document.querySelectorAll(".header-close,.counter .ctl button,.sticky-actions .btn")].map((el) => {
+        targets: [...document.querySelectorAll(".header-close,.counter .stepper button,.sticky-actions .btn")].map((el) => {
           const r = el.getBoundingClientRect();
           return Math.min(r.width, r.height);
         }),

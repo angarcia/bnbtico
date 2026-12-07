@@ -1,4 +1,4 @@
-// Enlaces wa.me: los usan la hoja de contacto, Actividad y el soporte de 3bstays.
+// Enlaces wa.me: los usan la hoja de contacto, Actividad y el soporte de 3btico.
 
 /** Enlace de WhatsApp a un número (solo dígitos); sin texto abre el chat a secas. */
 export function waUrl(phone: string, text?: string): string {

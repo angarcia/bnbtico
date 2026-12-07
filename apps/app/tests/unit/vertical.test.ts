@@ -9,7 +9,7 @@ const template = readFileSync(new URL("../../index.html", import.meta.url), "utf
 const css = readCss();
 const manifest = JSON.parse(readFileSync(new URL("../../public/manifest.webmanifest", import.meta.url), "utf8")) as { orientation?: string };
 
-const NOTICE = /<div class="rotate-notice" role="alert">[\s\S]*?Gire el teléfono para usar 3bstays[\s\S]*?<\/div>/;
+const NOTICE = /<div class="rotate-notice" role="alert">[\s\S]*?Gire el teléfono para usar 3btico[\s\S]*?<\/div>/;
 
 describe("solo en vertical", () => {
   it("el manifiesto de la PWA fija la orientación vertical", () => {
@@ -22,7 +22,7 @@ describe("solo en vertical", () => {
     expect(template.indexOf(notice!)).toBeGreaterThan(template.indexOf('<div id="root"><!--app-html--></div>'));
     expect(notice).not.toMatch(/\sstyle=/);
     // El logo no compite con la portada de la ficha: diferido y, fuera de horizontal (display:none), ni se pide.
-    expect(notice).toMatch(/<img [^>]*src="\/logo-horizontal.png"[^>]*loading="lazy"/);
+    expect(notice).toMatch(/<img [^>]*src="\/assets\/logo.svg"[^>]*loading="lazy"/);
   });
 
   it("la ficha que pinta el worker lleva el aviso", () => {

@@ -143,7 +143,7 @@ async function close(server: Server) {
 }
 
 beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), "3bstays-artifacts-test-"));
+  folder = await mkdtemp(join(tmpdir(), "3btico-artifacts-test-"));
   root = join(folder, "run");
   await initializeRun(root);
 });
@@ -168,7 +168,7 @@ describe("artefactos Playwright publicables", () => {
     const key = `API_${randomUUID()}`;
     const raw = {
       status: "failed", expected: 2, unexpected: 1, duration: 1234.5, retries: 0,
-      storageState: { cookies: [{ name: "session", value: cookie }], origins: [{ origin: "http://127.0.0.1:1234", localStorage: [{ name: "3bstays-auth", value: JSON.stringify({ access_token: access, refresh_token: refresh }) }] }] },
+      storageState: { cookies: [{ name: "session", value: cookie }], origins: [{ origin: "http://127.0.0.1:1234", localStorage: [{ name: "3btico-auth", value: JSON.stringify({ access_token: access, refresh_token: refresh }) }] }] },
       headers: [{ name: "Authorization", value: `Bearer ${access}` }, { name: "apikey", value: key }],
       error: { message: `Falló la consulta: ${access}`, stack: `Error: ${refresh}\n at prueba.ts:3:4` },
       encoded: Buffer.from(JSON.stringify({ refresh_token: refresh })).toString("base64"),
@@ -496,7 +496,9 @@ describe("artefactos Playwright publicables", () => {
     expect(await readdir(root)).not.toContain("publish");
   });
 
-  it("fragmentos: limita la cantidad de nodos antes de agregar", async () => {
+  // 30 s: en los Mac con Microsoft Defender, abrir un JSON recién escrito con 20 001 fragmentos tarda ~13 s (lo analiza al
+  // abrirlo; uno igual de grande sin esa forma abre en milisegundos). En CI tarda ~0,4 s (2026-11-24).
+  it("fragmentos: limita la cantidad de nodos antes de agregar", { timeout: 30_000 }, async () => {
     const artifact = await consoleArtifact("json-text", Array.from({ length: 20_001 }, () => "!"));
     await writeFile(join(root, "raw", artifact.name), artifact.bytes);
     await expect(sanitizeRun({ root })).rejects.toThrow("(limits)");
@@ -757,6 +759,18 @@ test("fragmentos", async () => {
     await inspectDirectory(join(root, "publish"), [first, second]);
   });
 
+  it("un token de URL que no se puede decodificar se redacta tal cual y no bloquea la subida", async () => {
+    // Desde la historia #69 las fotos privadas llevan URL firmada (`?token=…`); en las trazas aparecen recortadas o con
+    // escapes, y un `%` suelto hacía fallar el saneado entero («query-encoding»): CI no podía decir qué caso falló.
+    const raw = `SIGNED_${randomUUID()}%E0%A4%A`;
+    await writeFile(join(root, "raw", "trace.json"), JSON.stringify({
+      url: `http://127.0.0.1:54321/storage/v1/object/sign/listings-privadas/a/b/800.jpg?token=${raw}`,
+      errors: [`Imagen ${raw} no cargó`],
+    }));
+    await sanitizeRun({ root });
+    await inspectDirectory(join(root, "publish"), [raw]);
+  });
+
   it("no expone valores en los errores de CLI ni publica un conjunto incompleto", async () => {
     const canary = `PRIVATE_${randomUUID()}`;
     await writeFile(join(root, "raw", "a-good.json"), JSON.stringify({ status: "failed", access_token: canary }));
@@ -841,7 +855,7 @@ test("fragmentos", async () => {
       testDir: root, testMatch: "fixture.spec.cjs", workers: 1, retries: 0, timeout: 20_000,
       outputDir: join(root, "raw", "results"),
       reporter: [["blob", { outputDir: join(root, "raw", "blob") }], ["json", { outputFile: join(root, "raw", "e2e.json") }], ["html", { outputFolder: join(root, "raw", "html"), open: "never" }]],
-      use: { trace: "retain-on-failure", launchOptions: { executablePath }, storageState: { cookies: [{ name: "session", value: canaries[3], domain: "127.0.0.1", path: "/" }], origins: [{ origin, localStorage: [{ name: "3bstays-auth", value: JSON.stringify({ access_token: canaries[0], refresh_token: canaries[1] }) }] }] } },
+      use: { trace: "retain-on-failure", launchOptions: { executablePath }, storageState: { cookies: [{ name: "session", value: canaries[3], domain: "127.0.0.1", path: "/" }], origins: [{ origin, localStorage: [{ name: "3btico-auth", value: JSON.stringify({ access_token: canaries[0], refresh_token: canaries[1] }) }] }] } },
     };
     await writeFile(join(root, "fixture.config.cjs"), `module.exports = ${JSON.stringify(config)};`);
     await writeFile(join(root, "fixture.spec.cjs"), `

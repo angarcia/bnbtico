@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-10",
+  "name": "3BTICO",
+  "raisedLetter": "T",
+  "newGlyphs": [
+    "3"
+  ],
+  "exports": [
+    {
+      "color": "#66BEC3",
+      "width": 2200,
+      "height": 843,
+      "transparent": true
+    },
+    {
+      "color": "#A17A3B",
+      "width": 2200,
+      "height": 843,
+      "transparent": true
+    },
+    {
+      "color": "#244B3B",
+      "width": 2200,
+      "height": 843,
+      "transparent": true
+    }
+  ]
+}

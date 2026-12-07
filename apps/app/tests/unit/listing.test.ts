@@ -1,3 +1,4 @@
+import { statusLabel } from "../../src/domain/status-label";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PROVINCE,
@@ -6,7 +7,6 @@ import {
   KINDS,
   KIND_LABELS,
   PROVINCES,
-  STATUS_LABELS,
   STEP_COUNT,
   STEP_NAMES,
   STEPS,
@@ -80,8 +80,8 @@ function validDraft(): ListingDraft {
 
 describe("constantes", () => {
   it("las 9 características en el orden del prototipo", () => {
-    expect(FEATURES.map(([k]) => k)).toEqual(["pool", "pets", "wifi", "ac", "parking", "ev", "kids_free", "beachfront", "bbq"]);
-    expect(FEATURES.map(([, l]) => l)).toEqual(["Piscina", "Mascotas", "Wifi", "Aire acondicionado", "Parqueo", "Cargador eléctrico", "Niños pequeños gratis", "Frente al mar", "Rancho/BBQ"]);
+    expect(FEATURES.map(([k]) => k)).toEqual(["pool", "pets", "wifi", "ac", "parking", "ev", "beachfront", "bbq"]);
+    expect(FEATURES.map(([, l]) => l)).toEqual(["Piscina", "Mascotas", "Wifi", "Aire acondicionado", "Parqueo", "Cargador eléctrico", "Frente al mar", "Rancho/BBQ"]);
   });
   it("tipos del diseño v1; los antiguos conservan etiqueta", () => {
     expect(KINDS).toEqual(["completo", "habitacion"]);
@@ -117,13 +117,13 @@ describe("constantes", () => {
     expect(previousStep(2)).toBe(1);
     expect(previousStep(1)).toBeNull();
   });
-  it("etiquetas de estado con los colores del diseño", () => {
-    expect(STATUS_LABELS.review).toEqual({ label: "En revisión", badge: "badge-review" });
-    expect(STATUS_LABELS.active).toEqual({ label: "Activa", badge: "badge-ok" });
-    expect(STATUS_LABELS.changes).toEqual({ label: "Cambios pedidos", badge: "badge-review" });
-    expect(STATUS_LABELS.payment_due).toEqual({ label: "Pendiente de pago", badge: "badge-sun" });
-    expect(STATUS_LABELS.rejected).toEqual({ label: "Rechazada", badge: "badge-bad" });
-    expect(STATUS_LABELS.draft).toEqual({ label: "Borrador", badge: "badge-mute" });
+  it("etiquetas de estado con los tonos del diseño (domain/status-label.ts)", () => {
+    expect(statusLabel("review")).toEqual({ text: "En revisión", tone: "review" });
+    expect(statusLabel("active")).toEqual({ text: "Activa", tone: "ok" });
+    expect(statusLabel("changes")).toEqual({ text: "Cambios pedidos", tone: "review" });
+    expect(statusLabel("payment_due")).toEqual({ text: "Pendiente de pago", tone: "pay" });
+    expect(statusLabel("rejected")).toEqual({ text: "Rechazada", tone: "bad" });
+    expect(statusLabel("draft")).toEqual({ text: "Borrador", tone: "draft" });
   });
 });
 
@@ -200,15 +200,15 @@ describe("validateStep", () => {
     expect(validateStep(5, { ...d, features: [] })).toBeNull();
   });
 
-  it("paso 6: la descripción es opcional; si se escribe, de 80 a 2000", () => {
+  it("paso 6: la descripción es opcional y sin mínimo; como mucho 2000", () => {
     const d = validDraft();
     expect(validateStep(6, d)).toBeNull();
     expect(validateStep(6, { ...d, description: "" })).toBeNull();
     expect(validateStep(6, { ...d, description: "   " })).toBeNull();
-    expect(validateStep(6, { ...d, description: "a".repeat(79) })).toBe("La descripción debe tener entre 80 y 2000 caracteres o quedar vacía.");
-    expect(validateStep(6, { ...d, description: "a".repeat(80) })).toBeNull();
+    for (const n of [1, 20, 79, 80, 2000]) expect(validateStep(6, { ...d, description: "a".repeat(n) })).toBeNull();
     expect(validateStep(6, { ...d, description: ` ${"x".repeat(80)} ` })).toBeNull();
-    expect(validateStep(6, { ...d, description: "a".repeat(2001) })).toBe(DESCRIPTION_LENGTH_ERROR);
+    expect(validateStep(6, { ...d, description: "a".repeat(2001) })).toBe("La descripción puede tener como mucho 2000 caracteres.");
+    expect(DESCRIPTION_LENGTH_ERROR).toBe("La descripción puede tener como mucho 2000 caracteres.");
   });
 
   it("paso 6: nombre de 5 a 32 caracteres", () => {
@@ -382,7 +382,7 @@ describe("requiredProblems y warnings (publicar avanza siempre, 2026-10-30)", ()
     expect(warnings({ ...validDraft(), kind: "habitacion", bedrooms: null, bathroomShared: true })).toEqual([]); // sin aviso de habitaciones
     expect(warnings({ ...validDraft(), kind: "habitacion", bathrooms: null, bathroomShared: true })).toEqual([]); // ni de baños
     expect(warnings({ ...validDraft(), features: ["parking"], parkingPaid: null }).map((w) => w.step)).toEqual([5]);
-    expect(warnings({ ...validDraft(), description: "corta" }).map((w) => w.step)).toEqual([6]);
+    expect(warnings({ ...validDraft(), description: "corta" })).toEqual([]); // sin mínimo (historia #94)
     expect(warnings({ ...validDraft(), description: "" }).map((w) => w.step)).toEqual([6]); // vacía: aviso, no error
     expect(warnings({ ...validDraft(), acceptsMonthly: true, monthlyPriceCrc: 0 }).map((w) => w.step)).toEqual([8]);
     expect(warnings({ ...validDraft(), acceptsMonthly: true, monthlyPriceCrc: null })).toEqual([]);

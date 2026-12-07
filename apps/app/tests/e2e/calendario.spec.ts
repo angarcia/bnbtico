@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./helpers/test";
+import { BUILD_FLAGS, onlyDatePrices } from "./helpers/flags";
 import type { CalendarHarness } from "../contract/harness";
 import { serviceClient } from "../db/local";
 import { postgrestHarness } from "../db/postgrest-harness";
@@ -33,6 +34,13 @@ const open = (page: Page, id: string, month = next()) => page.goto(`/propietario
 /** Los meses van uno debajo de otro: se lleva el que se quiere a la vista. */
 const showMonth = (page: Page, month: string) => page.locator(`[data-month="${month}"]`).scrollIntoViewIfNeeded();
 
+/** Un día libre con el precio base: con precios por fecha, su cifra en la casilla; sin ellos, solo «disponible» (el precio
+ *  base va en la leyenda). */
+async function expectFree(page: Page, iso: string) {
+  if (BUILD_FLAGS.datePrices) await expect(day(page, iso)).toContainText("95\u00a0000");
+  else await expect(day(page, iso)).toHaveAccessibleName(/, disponible$/);
+}
+
 async function seedHouse(title: string, draft: Record<string, unknown> = {}) {
   return h.seed({ status: "active", draft: { title, nightlyPriceCrc: 95000, ...draft } });
 }
@@ -58,7 +66,7 @@ test("sin casas no hay Calendario: lleva a Explorar, con las pestañas del clien
   await injectSession(page, "other");
   await page.goto("/propietario/calendario");
   await expect(page).toHaveURL(/\/explorar$/);
-  await expect(page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link")).toHaveText(["Explorar", "Favoritos", "Cuenta"]);
+  await expect(page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link")).toHaveText(["3Btico", "Explorar", "Favoritos", "Cuenta"]);
 });
 
 // Revisión UX A5: el calendario nunca abre un borrador; con una sola casa no hay selector.
@@ -132,13 +140,15 @@ test("tres días → Ocupado → se guarda al instante (< 50 ms), sigue al recar
   await expect(page.getByText(monthTitle(next()), { exact: true })).toBeVisible();
   await expect(page.getByText("Toque los días para editarlos")).toBeVisible();
   await expect(panel(page)).toHaveCount(0);
-  await expect(day(page, on(10))).toContainText("95\u00a0000");
+  await expectFree(page, on(10));
 
   for (const d of [10, 11, 12]) await day(page, on(d)).click();
   await expect(day(page, on(11))).toHaveAttribute("aria-pressed", "true");
   await expect(panel(page).getByText(`3 noches · 10–12 ${shortMonth(next())}`)).toBeVisible();
   await expect(panel(page).getByRole("button", { name: "Disponible" })).toHaveAttribute("aria-pressed", "true");
-  await expect(panel(page).getByLabel("Precio por noche")).toHaveValue("95 000");
+  // Con los precios por fecha apagados (feature flags, #61) el panel no tiene precio.
+  if (BUILD_FLAGS.datePrices) await expect(panel(page).getByLabel("Precio por noche")).toHaveValue("95 000");
+  else await expect(panel(page).getByLabel("Precio por noche")).toHaveCount(0);
   await expect(saveBtn(page)).toBeDisabled();
   // Revisión UX 2026-10-29 (C4): selección con marco terracota, sin relleno; el panel va pegado abajo y la barra de pestañas
   // se va mientras hay días seleccionados; «Guardar cambios» de 44 px y en gris hasta que hay un cambio.
@@ -194,11 +204,12 @@ test("tres días → Ocupado → se guarda al instante (< 50 ms), sigue al recar
   await expect(panel(page).getByRole("button", { name: "Ocupado" })).toHaveAttribute("aria-pressed", "true");
   await panel(page).getByRole("button", { name: "Disponible" }).click();
   await saveBtn(page).click();
-  await expect(day(page, on(10))).toContainText("95\u00a0000");
+  await expectFree(page, on(10));
   await expect.poll(async () => (await h.calendar("owner").days(casa.id)).map((d) => d.day)).toEqual([on(11), on(12)]);
 });
 
 test("precio distinto (solo la cifra, sin ★) y, con el precio base («Usar el precio base»), la fila se borra", async ({ page }) => {
+  onlyDatePrices();
   const casa = await seedHouse("Casa Navidad");
   await open(page, casa.id);
   await day(page, on(15)).click();
@@ -233,6 +244,7 @@ test("precio distinto (solo la cifra, sin ★) y, con el precio base («Usar el 
 });
 
 test("precios mezclados: el campo queda en «Varios precios» y cambiar solo la disponibilidad los conserva", async ({ page }) => {
+  onlyDatePrices();
   const casa = await seedHouse("Casa Mezcla");
   await h.putDay(casa.id, { day: on(20), available: true, specialPriceCrc: 150000 });
   await open(page, casa.id);
@@ -321,7 +333,13 @@ test("casillas de 47 × 92 px con el precio completo; ₡ | $ cambia los precios
   const box = (await day(page, on(15)).boundingBox())!;
   expect(Math.round(box.height)).toBe(92);
   expect(Math.abs(box.width - 47)).toBeLessThanOrEqual(1);
-  await expect(day(page, on(15))).toHaveText("1595\u00a0000");
+  // Precios por fecha apagados: la casilla solo con el número y el precio base en la leyenda, que también cambia de moneda.
+  const legend = page.locator(".month-legend");
+  if (BUILD_FLAGS.datePrices) await expect(day(page, on(15))).toHaveText("1595\u00a0000");
+  else {
+    await expect(day(page, on(15))).toHaveText("15");
+    await expect(legend).toContainText("₡95\u00a0000 / noche");
+  }
   // La fila L K M J V S D en la misma rejilla: cada letra centrada sobre su columna.
   const letter = (await page.locator(".cal-weekdays .wd").nth(4).boundingBox())!;
   const friday = (await page.locator(`[data-month="${next()}"] .month-week`).nth(1).locator(".day").nth(4).boundingBox())!;
@@ -329,10 +347,33 @@ test("casillas de 47 × 92 px con el precio completo; ₡ | $ cambia los precios
   await page.screenshot({ path: "test-results/calendario-vertical.png" });
 
   await page.getByRole("group", { name: "Moneda de los precios" }).getByRole("button", { name: "Dólares" }).click();
-  await expect(day(page, on(15))).toContainText(/^15\$\d+$/);
-  await expect(day(page, on(15))).toHaveAccessibleName(/, \$\d+$/);
+  if (BUILD_FLAGS.datePrices) {
+    await expect(day(page, on(15))).toContainText(/^15\$\d+$/);
+    await expect(day(page, on(15))).toHaveAccessibleName(/, \$\d+$/);
+  } else {
+    await expect(legend).toContainText(/\$\d+ \/ noche/);
+    await expect(day(page, on(15))).toHaveText("15");
+  }
   await page.getByRole("group", { name: "Moneda de los precios" }).getByRole("button", { name: "Colones" }).click();
-  await expect(day(page, on(15))).toHaveText("1595\u00a0000");
+  if (BUILD_FLAGS.datePrices) await expect(day(page, on(15))).toHaveText("1595\u00a0000");
+  else await expect(legend).toContainText("₡95\u00a0000 / noche");
+});
+
+// Revisión de escritorio 2026-11-13, tanda 4 (M2): en escritorio el mes cabe con casillas de 64 px, y cada día lleva su
+// precio con el símbolo; el especial, en terracota (Ana: el precio en todos los días).
+test("en escritorio: casillas de 64 px con el precio y su símbolo en todos los días", async ({ page }) => {
+  onlyDatePrices();
+  const casa = await seedHouse("Casa Escritorio");
+  await h.putDay(casa.id, { day: on(20), available: true, specialPriceCrc: 150000 });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, casa.id, next());
+  await expect(day(page, on(15))).toBeVisible();
+  expect(Math.round((await day(page, on(15)).boundingBox())!.height)).toBe(64);
+  await expect(day(page, on(15)).locator(".day-sub")).toHaveText("₡95\u00a0000");
+  await expect(day(page, on(20)).locator(".day-sub")).toHaveText("₡150\u00a0000");
+  expect(await day(page, on(20)).locator(".day-sub").evaluate((el) => getComputedStyle(el).color)).not.toBe(
+    await day(page, on(15)).locator(".day-sub").evaluate((el) => getComputedStyle(el).color),
+  );
 });
 
 test("la barra de pestañas sale al bajar y vuelve al subir", async ({ page }) => {
@@ -421,7 +462,7 @@ test("cambiar de casa no mezcla días; la rechazada no se ofrece y la última el
   await list.getByRole("option", { name: "Casa Beta" }).click();
   await expect(page.getByRole("button", { name: /Casa Beta/ })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`casa=${b.id}`));
-  await expect(day(page, on(5))).toContainText("95\u00a0000");
+  await expectFree(page, on(5));
   await expect(panel(page)).toHaveCount(0);
   await expect(grid(page).first()).toBeVisible();
 
@@ -432,13 +473,13 @@ test("cambiar de casa no mezcla días; la rechazada no se ofrece y la última el
 test("sin red: el cambio vuelve atrás y avisa «Sin conexión…»; un rechazo de la base muestra su mensaje", async ({ page, context }) => {
   const casa = await seedHouse("Casa Sin Red");
   await open(page, casa.id);
-  await expect(day(page, on(8))).toContainText("95\u00a0000");
+  await expectFree(page, on(8));
   await day(page, on(8)).click();
   await panel(page).getByRole("button", { name: "Ocupado" }).click();
   await context.setOffline(true);
   await saveBtn(page).click();
   await expect(page.locator(".toast")).toHaveText(OFFLINE);
-  await expect(day(page, on(8))).toContainText("95\u00a0000");
+  await expectFree(page, on(8));
   await context.setOffline(false);
 
   await page.route("**/rest/v1/rpc/save_listing_days", (route) =>
@@ -448,7 +489,7 @@ test("sin red: el cambio vuelve atrás y avisa «Sin conexión…»; un rechazo 
   await panel(page).getByRole("button", { name: "Ocupado" }).click();
   await saveBtn(page).click();
   await expect(page.locator(".toast").last()).toHaveText("La casa está pausada. Vuelva a publicarla para cambiar el calendario.");
-  await expect(day(page, on(9))).toContainText("95\u00a0000");
+  await expectFree(page, on(9));
   expect(await h.calendar("owner").days(casa.id)).toEqual([]);
 });
 
@@ -544,7 +585,13 @@ test("la hoja se cierra con Escape, el fondo o «Cancelar» sin guardar nada, y 
   await pick(page, on(8)).click();
   for (let i = 0; i < 6; i++) await page.keyboard.press("Shift+Tab");
   expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(true);
+  // Con fechas elegidas, Escape pregunta antes (D10, historia 07 paso 3); «Descartar» cierra sin guardar.
   await page.keyboard.press("Escape");
+  const discard = page.getByRole("dialog", { name: "¿Descartar los cambios?" });
+  await expect(discard).toBeVisible();
+  await expect(markSheet(page)).toBeVisible();
+  await discard.getByRole("button", { name: "Descartar" }).click();
+  await expect(discard).toHaveCount(0);
   await expect(markSheet(page)).toHaveCount(0);
   await expect(markRow(page)).toBeFocused();
   await markRow(page).click();

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { I } from "./icons";
+import { I } from "./ui/icons";
 import { useChanged } from "./use-changed";
+import { IconButton } from "./ui/button";
+import * as LISTING_PARTS_COPY from "./copy/listing-parts";
 
 export interface ShareTarget {
   url: string;
@@ -36,10 +38,10 @@ export function useShare(target: ShareTarget) {
 export function ShareButton(target: ShareTarget) {
   const { share, copied, swap } = useShare(target);
   return (
-    <button type="button" className="icon-btn overlay" aria-label={copied ? "Enlace copiado" : "Compartir ficha"} onClick={share}>
+    <IconButton label={LISTING_PARTS_COPY.share({ copied })} tone="overlay" onClick={share}>
       <span key={copied ? "copied" : "share"} className={swap}>
         {copied ? <I.check /> : <I.share />}
       </span>
-    </button>
+    </IconButton>
   );
 }

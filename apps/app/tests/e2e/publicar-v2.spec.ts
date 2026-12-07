@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./helpers/test";
+import { BUILD_FLAGS, onlyRooms } from "./helpers/flags";
 import type { ListingsHarness } from "../contract/harness";
 import { serviceClient, sql, TEST_PHONES } from "../db/local";
 import { deleteAccount, FREE_PHONE, INTL_PHONE } from "../db/postgrest-auth-harness";
@@ -12,7 +13,7 @@ import { enterCode, injectSession } from "./helpers/session";
 test.describe.configure({ mode: "serial" });
 
 const READY = "¡Listo! Su cuenta está creada";
-const STEP1_KEY = "3bstays-publicar-paso1";
+const STEP1_KEY = "3btico-publicar-paso1";
 const UUID = "[0-9a-f-]{36}";
 const TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64");
 let h: ListingsHarness;
@@ -85,7 +86,7 @@ test("verificar desde publicar habla de subir las fotos y nunca pasa por «¡Lis
     await expect(page.getByRole("link", { name: "No tengo acceso a mi WhatsApp" })).toBeVisible();
     await page.getByLabel("Número de WhatsApp").fill("8888 9999");
     await page.getByRole("button", { name: "Recibir código por WhatsApp" }).click();
-    await expect(page.getByRole("heading", { name: "Es su primera vez en 3bstays" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Es su primera vez en 3btico" })).toBeVisible();
     await page.getByLabel("Nombre").fill("Ana Prueba");
     await page.getByRole("button", { name: "Recibir código por WhatsApp" }).click();
     await expect(page).toHaveURL(/\/cuenta\/codigo\?next=%2Fpublicar%2Fcontinuar$/);
@@ -117,7 +118,7 @@ test("un enlace viejo a «¡Listo!» con la vuelta a publicar sigue hacia ella",
 
 // §E.3, desde el 2026-11-04 (Ana): /publicar sin cuenta hasta las fotos. Los pasos 1–6 se responden en el teléfono, el
 // WhatsApp se verifica al llegar a las Fotos y la casa se crea con todo al volver, en las Fotos.
-const DRAFT_KEY = "3bstays-publicar-borrador";
+const DRAFT_KEY = "3btico-publicar-borrador";
 const DESCRIPTION = "Cabina de madera a 80 m de la playa, con rancho, hamacas y un jardín grande donde se ven monos.";
 const continuar = (page: Page) => page.getByRole("button", { name: "Continuar" }).click();
 
@@ -129,11 +130,11 @@ async function stepsTwoToSix(page: Page) {
   await expect(page.locator(".map-box.leaflet-container")).toBeVisible();
   const map = (await page.locator(".map-box").boundingBox())!;
   await page.mouse.click(map.x + map.width / 2 - 10, map.y + map.height / 2);
-  await expect(page.getByRole("combobox", { name: "Zona" }).locator("option:checked")).toHaveAttribute("value", /^list:701-/);
+  await expect(page.locator('input[name="zoneId"]')).toHaveValue(/^701-/);
   await continuar(page);
   await expect(page).toHaveURL(/\/publicar\/nueva\/4$/);
-  await page.getByRole("button", { name: "Más personas" }).click();
-  await page.getByRole("button", { name: "Más personas" }).click();
+  await page.getByRole("button", { name: "Una persona más" }).click();
+  await page.getByRole("button", { name: "Una persona más" }).click();
   await continuar(page);
   await expect(page).toHaveURL(/\/publicar\/nueva\/5$/);
   await page.getByText("Wifi", { exact: true }).click();
@@ -145,6 +146,7 @@ async function stepsTwoToSix(page: Page) {
 }
 
 test("desde la portada sin cuenta: pasos 1–6 en el teléfono, verificación al llegar a las Fotos y la casa con todo", async ({ page }) => {
+  onlyRooms();
   await deleteAccount(FREE_PHONE);
   try {
     const account: string[] = [];
@@ -156,14 +158,14 @@ test("desde la portada sin cuenta: pasos 1–6 en el teléfono, verificación al
     await expect(page.locator(".stage-label")).toHaveText("1 de 4");
     await expect(page.locator(".ready-list")).toBeVisible();
     await page.getByRole("button", { name: "Continuar" }).click();
-    await expect(page.locator('.note[role="alert"]')).toHaveText("Elija Alojamiento completo o Habitación.");
+    await expect(page.locator('.publish-kind .field-error[role="alert"]')).toHaveText("Elija Alojamiento completo o Habitación.");
     await page.locator("label.choice", { hasText: "Habitación" }).click();
     await continuar(page);
     // «Atrás» desde el paso 2 vuelve a la entrada con el tipo elegido.
     await expect(page).toHaveURL(/\/publicar\/nueva\/2$/);
     await page.getByRole("link", { name: "Atrás" }).click();
     await expect(page).toHaveURL(/\/publicar$/);
-    await expect(page.locator('label.choice[aria-pressed="true"]')).toHaveText(/Habitación/);
+    await expect(page.locator('label.choice:has(input:checked)')).toHaveText(/Habitación/);
     await continuar(page);
     await stepsTwoToSix(page);
     expect(account, "sin cuenta no se toca la red de la cuenta").toEqual([]);
@@ -198,7 +200,8 @@ test("desde la portada sin cuenta: pasos 1–6 en el teléfono, verificación al
 
 test("sin cuenta, cerrar a medias guarda lo escrito: al volver sigue ahí; las Fotos piden el código", async ({ page }) => {
   await page.goto("/publicar");
-  await page.locator("label.choice", { hasText: "Alojamiento completo" }).click();
+  // Con las habitaciones apagadas (feature flags, #62) el tipo no se pregunta.
+  if (BUILD_FLAGS.rooms) await page.locator("label.choice", { hasText: "Alojamiento completo" }).click();
   await continuar(page);
   await expect(page).toHaveURL(/\/publicar\/nueva\/2$/);
   // La dirección cambia antes de que llegue el trozo del asistente: se espera a la pantalla, no al «Continuar» de antes.
@@ -206,7 +209,7 @@ test("sin cuenta, cerrar a medias guarda lo escrito: al volver sigue ahí; las F
   await continuar(page); // sin pin también se sigue
   await expect(page).toHaveURL(/\/publicar\/nueva\/4$/);
   await expect(page.getByRole("heading", { name: "¿Cuántos caben?" })).toBeVisible();
-  await page.getByRole("button", { name: "Más personas" }).click();
+  await page.getByRole("button", { name: "Una persona más" }).click();
   await continuar(page);
   await expect(page).toHaveURL(/\/publicar\/nueva\/5$/);
   await page.getByRole("button", { name: /Cerrar/ }).click();
@@ -243,7 +246,8 @@ test("con sesión, un paso del teléfono sigue a /publicar/continuar y crea la c
 test("con un borrador ya empezado, elige; «Empezar otra» usa lo guardado", async ({ page }) => {
   const seeded = await h.seed({ status: "draft" });
   await page.goto("/publicar");
-  await page.locator("label.choice", { hasText: "Alojamiento completo" }).click();
+  // Con las habitaciones apagadas (feature flags, #62) el tipo no se pregunta.
+  if (BUILD_FLAGS.rooms) await page.locator("label.choice", { hasText: "Alojamiento completo" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page).toHaveURL(/\/publicar\/nueva\/2$/);
   await page.goto("/publicar/nueva/7");
@@ -276,13 +280,14 @@ test("un paso 1 caducado no se usa", async ({ page }) => {
   await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ kind: "habitacion", savedAt: 0 })), STEP1_KEY);
   await page.goto("/publicar/continuar");
   await expect(page).toHaveURL(new RegExp(`/propietario/publicar/${UUID}/1$`));
-  await expect(page.locator('label.choice[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.locator('label.choice:has(input:checked)')).toHaveCount(0);
 });
 
 test("sin respuesta guardada, /publicar/verificar vuelve al paso 1; con sesión, sigue a /publicar/continuar", async ({ page }) => {
   await page.goto("/publicar/verificar");
   await expect(page).toHaveURL(/\/publicar$/);
-  await expect(page.getByRole("heading", { name: "¿Qué es?" })).toBeVisible();
+  // Con las habitaciones apagadas (feature flags, #62) el paso 1 no pregunta el tipo: solo «Tenga a mano».
+  await expect(BUILD_FLAGS.rooms ? page.getByRole("heading", { name: "¿Qué es?" }) : page.locator(".ready-list")).toBeVisible();
   await injectSession(page, "owner");
   await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ kind: "completo", savedAt: Date.now() })), STEP1_KEY);
   await page.goto("/publicar/verificar");

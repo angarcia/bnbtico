@@ -1,5 +1,7 @@
 # Guion del corte de la fase R
 
+> **Cambio de marca y dominio (2026-12-06):** el destino aprobado es 3btico.com, con pruebas.3btico.com, workers `3btico-*` y marca 3btico. Preparación y estado del corte: [guion vigente](../.scratch/dominio-3btico/guion.md). Las referencias fechadas a 3bstays describen el estado anterior. El diseño, los colores y las reglas del producto se conservan; el logo con texto nuevo está pendiente de selección.
+
 > **Nota (2026-11-11):** la marca pasó a 3bstays y el dominio a `3bstays.com`; pruebas está en `pruebas.3bstays.com` (worker `3bstays-pruebas`). Este guion conserva los nombres de bnbtico de cuando se escribió; el cambio de dominio está en `.scratch/nombre-nuevo/guion-cambio-de-dominio.md`.
 
 Fecha de redacción: 2026-10-23 (ticket 13, parte preparada). **No se ejecuta hasta que Daniel apruebe `docs/pruebas-manuales-fase-r.md`.** Lo hace Daniel (o un agente con su permiso explícito para cada paso que toca Cloudflare, Supabase alojado, GitHub o Vercel). Pasos en orden; cada uno dice cómo volver atrás.

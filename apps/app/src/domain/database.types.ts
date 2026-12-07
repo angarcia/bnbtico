@@ -65,14 +65,14 @@ isOneToOne: false
                   ]
                 },"airbnb_connections": {
                   Row: {
-                    "connected": boolean,"error_code": string | null,"last_error_at": string | null,"last_success_at": string | null,"listing_id": string,"private_url": string | null,"version": number
+                    "connected": boolean,"error_code": string | null,"last_auto_cycle": string | null,"last_error_at": string | null,"last_success_at": string | null,"listing_id": string,"private_url": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "connected"?: boolean,"error_code"?: string | null,"last_error_at"?: string | null,"last_success_at"?: string | null,"listing_id": string,"private_url"?: string | null,"version"?: number
+                    "connected"?: boolean,"error_code"?: string | null,"last_auto_cycle"?: string | null,"last_error_at"?: string | null,"last_success_at"?: string | null,"listing_id": string,"private_url"?: string | null,"version"?: number
                   }
                   Update: {
-                    "connected"?: boolean,"error_code"?: string | null,"last_error_at"?: string | null,"last_success_at"?: string | null,"listing_id"?: string,"private_url"?: string | null,"version"?: number
+                    "connected"?: boolean,"error_code"?: string | null,"last_auto_cycle"?: string | null,"last_error_at"?: string | null,"last_success_at"?: string | null,"listing_id"?: string,"private_url"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -91,14 +91,14 @@ isOneToOne: true
                   ]
                 },"airbnb_import_attempts": {
                   Row: {
-                    "candidate_url": string | null,"claimed": boolean,"error_code": string | null,"listing_id": string,"operation": string,"request_id": string,"started_at": string,"state": string,"version": number
+                    "candidate_url": string | null,"claimed": boolean,"error_code": string | null,"listing_id": string,"operation": string,"origin": string,"request_id": string,"started_at": string,"state": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "candidate_url"?: string | null,"claimed"?: boolean,"error_code"?: string | null,"listing_id": string,"operation"?: string,"request_id": string,"started_at"?: string,"state"?: string,"version": number
+                    "candidate_url"?: string | null,"claimed"?: boolean,"error_code"?: string | null,"listing_id": string,"operation"?: string,"origin"?: string,"request_id": string,"started_at"?: string,"state"?: string,"version": number
                   }
                   Update: {
-                    "candidate_url"?: string | null,"claimed"?: boolean,"error_code"?: string | null,"listing_id"?: string,"operation"?: string,"request_id"?: string,"started_at"?: string,"state"?: string,"version"?: number
+                    "candidate_url"?: string | null,"claimed"?: boolean,"error_code"?: string | null,"listing_id"?: string,"operation"?: string,"origin"?: string,"request_id"?: string,"started_at"?: string,"state"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -108,6 +108,20 @@ isOneToOne: false
       referencedRelation: "airbnb_connections"
       referencedColumns: ["listing_id"]
     }
+                  ]
+                },"airbnb_settings": {
+                  Row: {
+                    "id": boolean,"manual_per_day": number,"manual_wait_minutes": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"manual_per_day"?: number,"manual_wait_minutes"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "id"?: boolean,"manual_per_day"?: number,"manual_wait_minutes"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"client_errors": {
                   Row: {
@@ -169,6 +183,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"feature_flags": {
+                  Row: {
+                    "date_prices": boolean,"explore_dates": boolean,"explore_nights": boolean,"external_calendars": boolean,"id": boolean,"rooms": boolean,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "date_prices"?: boolean,"explore_dates"?: boolean,"explore_nights"?: boolean,"external_calendars"?: boolean,"id"?: boolean,"rooms"?: boolean,"updated_at"?: string
+                  }
+                  Update: {
+                    "date_prices"?: boolean,"explore_dates"?: boolean,"explore_nights"?: boolean,"external_calendars"?: boolean,"id"?: boolean,"rooms"?: boolean,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"fx_rates": {
                   Row: {
                     "crc_per_usd": number,"day": string,"fetched_at": string,"source": string
@@ -211,14 +239,14 @@ isOneToOne: true
                   ]
                 },"inquiries": {
                   Row: {
-                    "arrival": string | null,"client_id": string,"consent_share_phone": boolean,"created_at": string,"departure": string | null,"id": string,"listing_id": string,"message": string,"owner_id": string,"owner_opened_at": string | null,"people": number | null,"source": string,"updated_at": string,"whatsapp_phone": string
+                    "arrival": string | null,"client_id": string,"consent_share_phone": boolean,"created_at": string,"departure": string | null,"id": string,"listing_id": string,"owner_id": string,"owner_opened_at": string | null,"people": number | null,"source": string,"updated_at": string,"whatsapp_phone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "arrival"?: string | null,"client_id": string,"consent_share_phone"?: boolean,"created_at"?: string,"departure"?: string | null,"id"?: string,"listing_id": string,"message"?: string,"owner_id": string,"owner_opened_at"?: string | null,"people"?: number | null,"source"?: string,"updated_at"?: string,"whatsapp_phone": string
+                    "arrival"?: string | null,"client_id": string,"consent_share_phone"?: boolean,"created_at"?: string,"departure"?: string | null,"id"?: string,"listing_id": string,"owner_id": string,"owner_opened_at"?: string | null,"people"?: number | null,"source"?: string,"updated_at"?: string,"whatsapp_phone": string
                   }
                   Update: {
-                    "arrival"?: string | null,"client_id"?: string,"consent_share_phone"?: boolean,"created_at"?: string,"departure"?: string | null,"id"?: string,"listing_id"?: string,"message"?: string,"owner_id"?: string,"owner_opened_at"?: string | null,"people"?: number | null,"source"?: string,"updated_at"?: string,"whatsapp_phone"?: string
+                    "arrival"?: string | null,"client_id"?: string,"consent_share_phone"?: boolean,"created_at"?: string,"departure"?: string | null,"id"?: string,"listing_id"?: string,"owner_id"?: string,"owner_opened_at"?: string | null,"people"?: number | null,"source"?: string,"updated_at"?: string,"whatsapp_phone"?: string
                   }
                   Relationships: [
                     {
@@ -295,14 +323,14 @@ isOneToOne: false
                   ]
                 },"listing_edit_photos": {
                   Row: {
-                    "created_at": string,"id": string,"listing_id": string,"path": string,"position": number,"review_note": string | null,"status": string,"submitted_at": string
+                    "bucket": string,"created_at": string,"id": string,"listing_id": string,"path": string,"position": number,"review_note": string | null,"status": string,"submitted_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"listing_id": string,"path": string,"position"?: number,"review_note"?: string | null,"status"?: string,"submitted_at"?: string
+                    "bucket"?: string,"created_at"?: string,"id"?: string,"listing_id": string,"path": string,"position"?: number,"review_note"?: string | null,"status"?: string,"submitted_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"listing_id"?: string,"path"?: string,"position"?: number,"review_note"?: string | null,"status"?: string,"submitted_at"?: string
+                    "bucket"?: string,"created_at"?: string,"id"?: string,"listing_id"?: string,"path"?: string,"position"?: number,"review_note"?: string | null,"status"?: string,"submitted_at"?: string
                   }
                   Relationships: [
                     {
@@ -359,14 +387,14 @@ isOneToOne: false
                   ]
                 },"listing_photos": {
                   Row: {
-                    "created_at": string,"id": string,"listing_id": string,"path": string,"position": number
+                    "bucket": string,"created_at": string,"id": string,"listing_id": string,"path": string,"position": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"listing_id": string,"path": string,"position"?: number
+                    "bucket"?: string,"created_at"?: string,"id"?: string,"listing_id": string,"path": string,"position"?: number
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"listing_id"?: string,"path"?: string,"position"?: number
+                    "bucket"?: string,"created_at"?: string,"id"?: string,"listing_id"?: string,"path"?: string,"position"?: number
                   }
                   Relationships: [
                     {
@@ -411,17 +439,23 @@ isOneToOne: true
                   ]
                 },"listings": {
                   Row: {
-                    "accepts_monthly": boolean,"accepts_nightly": boolean,"address_private": string | null,"admin_hold": string | null,"admin_hold_at": string | null,"admin_hold_reason": string | null,"available": boolean,"bathroom_shared": boolean | null,"bathrooms": number | null,"bedrooms": number | null,"canton": string,"capacity": number | null,"created_at": string,"deleted_at": string | null,"deleted_reason": string | null,"description": string,"direct_contact": boolean,"district": string | null,"features": (Database["public"]['Enums']["feature"])[],"first_published_at": string | null,"id": string,"kind": Database["public"]['Enums']["listing_kind"] | null,"lat": number | null,"lng": number | null,"min_months": number | null,"min_nights": number | null,"monthly_mode": string | null,"monthly_price_crc": number | null,"nightly_price_crc": number | null,"owner_id": string,"parking_paid": boolean | null,"province": string,"public_id": string,"reopen_at": string | null,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["listing_status"],"title": string,"updated_at": string,"whatsapp_phone": string,"zone": string | null,"zone_id": string | null,"zone_source": string | null,"listing_is_public": boolean | null
+                    "accepts_monthly": boolean,"accepts_nightly": boolean,"address_private": string | null,"admin_hold": string | null,"admin_hold_at": string | null,"admin_hold_reason": string | null,"available": boolean,"bathroom_shared": boolean | null,"bathrooms": number | null,"bedrooms": number | null,"canton": string,"capacity": number | null,"created_at": string,"deleted_at": string | null,"deleted_by": string | null,"deleted_reason": string | null,"description": string,"direct_contact": boolean,"district": string | null,"features": (Database["public"]['Enums']["feature"])[],"first_published_at": string | null,"id": string,"kind": Database["public"]['Enums']["listing_kind"] | null,"lat": number | null,"lng": number | null,"min_months": number | null,"min_nights": number | null,"monthly_mode": string | null,"monthly_price_crc": number | null,"nightly_price_crc": number | null,"owner_id": string,"parking_paid": boolean | null,"province": string,"public_id": string,"public_lat": number | null,"public_lng": number | null,"reopen_at": string | null,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["listing_status"],"title": string,"updated_at": string,"whatsapp_phone": string,"zone": string | null,"zone_id": string | null,"zone_source": string | null,"listing_is_public": boolean | null
                   }
                   ComputedFields: "listing_is_public"
                   Insert: {
-                    "accepts_monthly"?: boolean,"accepts_nightly"?: boolean,"address_private"?: string | null,"admin_hold"?: string | null,"admin_hold_at"?: string | null,"admin_hold_reason"?: string | null,"available"?: boolean,"bathroom_shared"?: boolean | null,"bathrooms"?: number | null,"bedrooms"?: number | null,"canton"?: string,"capacity"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_reason"?: string | null,"description"?: string,"direct_contact"?: boolean,"district"?: string | null,"features"?: (Database["public"]['Enums']["feature"])[],"first_published_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["listing_kind"] | null,"lat"?: number | null,"lng"?: number | null,"min_months"?: number | null,"min_nights"?: number | null,"monthly_mode"?: string | null,"monthly_price_crc"?: number | null,"nightly_price_crc"?: number | null,"owner_id": string,"parking_paid"?: boolean | null,"province": string,"public_id"?: string,"reopen_at"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["listing_status"],"title": string,"updated_at"?: string,"whatsapp_phone": string,"zone"?: string | null,"zone_id"?: string | null,"zone_source"?: string | null
+                    "accepts_monthly"?: boolean,"accepts_nightly"?: boolean,"address_private"?: string | null,"admin_hold"?: string | null,"admin_hold_at"?: string | null,"admin_hold_reason"?: string | null,"available"?: boolean,"bathroom_shared"?: boolean | null,"bathrooms"?: number | null,"bedrooms"?: number | null,"canton"?: string,"capacity"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"deleted_reason"?: string | null,"description"?: string,"direct_contact"?: boolean,"district"?: string | null,"features"?: (Database["public"]['Enums']["feature"])[],"first_published_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["listing_kind"] | null,"lat"?: number | null,"lng"?: number | null,"min_months"?: number | null,"min_nights"?: number | null,"monthly_mode"?: string | null,"monthly_price_crc"?: number | null,"nightly_price_crc"?: number | null,"owner_id": string,"parking_paid"?: boolean | null,"province": string,"public_id"?: string,"public_lat"?: number | null,"public_lng"?: number | null,"reopen_at"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["listing_status"],"title": string,"updated_at"?: string,"whatsapp_phone": string,"zone"?: string | null,"zone_id"?: string | null,"zone_source"?: string | null
                   }
                   Update: {
-                    "accepts_monthly"?: boolean,"accepts_nightly"?: boolean,"address_private"?: string | null,"admin_hold"?: string | null,"admin_hold_at"?: string | null,"admin_hold_reason"?: string | null,"available"?: boolean,"bathroom_shared"?: boolean | null,"bathrooms"?: number | null,"bedrooms"?: number | null,"canton"?: string,"capacity"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_reason"?: string | null,"description"?: string,"direct_contact"?: boolean,"district"?: string | null,"features"?: (Database["public"]['Enums']["feature"])[],"first_published_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["listing_kind"] | null,"lat"?: number | null,"lng"?: number | null,"min_months"?: number | null,"min_nights"?: number | null,"monthly_mode"?: string | null,"monthly_price_crc"?: number | null,"nightly_price_crc"?: number | null,"owner_id"?: string,"parking_paid"?: boolean | null,"province"?: string,"public_id"?: string,"reopen_at"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["listing_status"],"title"?: string,"updated_at"?: string,"whatsapp_phone"?: string,"zone"?: string | null,"zone_id"?: string | null,"zone_source"?: string | null
+                    "accepts_monthly"?: boolean,"accepts_nightly"?: boolean,"address_private"?: string | null,"admin_hold"?: string | null,"admin_hold_at"?: string | null,"admin_hold_reason"?: string | null,"available"?: boolean,"bathroom_shared"?: boolean | null,"bathrooms"?: number | null,"bedrooms"?: number | null,"canton"?: string,"capacity"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"deleted_reason"?: string | null,"description"?: string,"direct_contact"?: boolean,"district"?: string | null,"features"?: (Database["public"]['Enums']["feature"])[],"first_published_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["listing_kind"] | null,"lat"?: number | null,"lng"?: number | null,"min_months"?: number | null,"min_nights"?: number | null,"monthly_mode"?: string | null,"monthly_price_crc"?: number | null,"nightly_price_crc"?: number | null,"owner_id"?: string,"parking_paid"?: boolean | null,"province"?: string,"public_id"?: string,"public_lat"?: number | null,"public_lng"?: number | null,"reopen_at"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["listing_status"],"title"?: string,"updated_at"?: string,"whatsapp_phone"?: string,"zone"?: string | null,"zone_id"?: string | null,"zone_source"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "listings_deleted_by_fkey"
+      columns: ["deleted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "listings_owner_id_fkey"
       columns: ["owner_id"]
 isOneToOne: false
@@ -662,7 +696,15 @@ isOneToOne: true
                 }
           }
           Views: {
-            "listings_public": {
+            "features_with_listings": {
+                  Row: {
+                    "feature": Database["public"]['Enums']["feature"] | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"listings_public": {
                   Row: {
                     "accepts_monthly": boolean | null,"accepts_nightly": boolean | null,"available": boolean | null,"bathroom_shared": boolean | null,"bathrooms": number | null,"bedrooms": number | null,"canton": string | null,"capacity": number | null,"created_at": string | null,"description": string | null,"features": (Database["public"]['Enums']["feature"])[] | null,"id": string | null,"kind": Database["public"]['Enums']["listing_kind"] | null,"lat": number | null,"lng": number | null,"min_months": number | null,"min_nights": number | null,"monthly_mode": string | null,"monthly_price_crc": number | null,"nightly_price_crc": number | null,"owner_name": string | null,"owner_whatsapp_verified": boolean | null,"parking_paid": boolean | null,"photos": Json | null,"province": string | null,"public_id": string | null,"reopen_at": string | null,"title": string | null,"updated_at": string | null,"zone": string | null
                   }
@@ -708,9 +750,7 @@ isOneToOne: true
 { Args: { "p_listing": string,"p_reason": string }; Returns: undefined
                            },
 "admin_calendar_days":
-{ Args: { "p_listing": string }; Returns: {
-              "available": boolean,"day": string,"imported": boolean,"manual_available": boolean,"special_price_crc": number
-            }[]
+{ Args: { "p_listing": string }; Returns: Json
                            },
 "admin_delete_listing":
 { Args: { "p_confirm": string,"p_listing": string,"p_reason": string }; Returns: undefined
@@ -734,6 +774,7 @@ isOneToOne: true
 "capacity": number | null,
 "created_at": string,
 "deleted_at": string | null,
+"deleted_by": string | null,
 "deleted_reason": string | null,
 "description": string,
 "direct_contact": boolean,
@@ -753,6 +794,8 @@ isOneToOne: true
 "parking_paid": boolean | null,
 "province": string,
 "public_id": string,
+"public_lat": number | null,
+"public_lng": number | null,
 "reopen_at": string | null,
 "review_note": string | null,
 "reviewed_at": string | null,
@@ -801,8 +844,30 @@ isOneToOne: true
 "airbnb_check_owner":
 { Args: { "p_listing": string }; Returns: undefined
                            },
+"airbnb_due_for_cycle":
+{ Args: { "p_cycle": string }; Returns: Json
+                           },
 "airbnb_import_context":
 { Args: { "p_listing": string,"p_request": string }; Returns: Json
+                           },
+"airbnb_manual_gate":
+{ Args: { "p_listing": string,"p_request": string,"p_wait": boolean }; Returns: undefined
+                           },
+"airbnb_manual_limits":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": boolean,
+"manual_per_day": number,
+"manual_wait_minutes": number,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "airbnb_settings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"airbnb_manual_reads_today":
+{ Args: { "p_listing": string }; Returns: number
                            },
 "airbnb_overview":
 { Args: { "p_listing": string }; Returns: Json
@@ -813,9 +878,6 @@ isOneToOne: true
 "apply_payment_event":
 { Args: { "p_brand"?: string,"p_customer_ref"?: string,"p_event_id": string,"p_exp_month"?: number,"p_exp_year"?: number,"p_last4"?: string,"p_method_ref"?: string,"p_owner"?: string,"p_provider": string,"p_type": string }; Returns: string
                            },
-"approx_point":
-{ Args: { "p_lat": number,"p_lng": number,"p_seed": string }; Returns: unknown
-                           },
 "assert_listing_open":
 { Args: { "p_listing": string }; Returns: undefined
                            },
@@ -824,6 +886,9 @@ isOneToOne: true
                            },
 "begin_airbnb_update":
 { Args: { "p_listing": string,"p_request": string,"p_url"?: string }; Returns: Json
+                           },
+"claim_airbnb_cycle":
+{ Args: { "p_cycle": string,"p_listing": string,"p_request": string }; Returns: Json
                            },
 "claim_airbnb_import":
 { Args: { "p_listing": string,"p_request": string }; Returns: Json
@@ -837,9 +902,16 @@ isOneToOne: true
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "create_inquiry":
+{ Args: { "p_arrival": string,"p_departure": string,"p_people": number,"p_public_id": string }; Returns: {
+              "inquiry_id": string,"whatsapp_phone": string
+            }[]
+                           } |
 { Args: { "p_arrival": string,"p_departure": string,"p_message": string,"p_people": number,"p_public_id": string }; Returns: {
               "inquiry_id": string,"whatsapp_phone": string
             }[]
+                           },
+"delete_own_listing":
+{ Args: { "p_listing": string }; Returns: undefined
                            },
 "discard_edit":
 { Args: { "p_listing": string }; Returns: (string)[]
@@ -863,6 +935,22 @@ isOneToOne: true
               "available": boolean,"day": string,"imported": boolean,"manual_available": boolean,"special_price_crc": number
             }[]
                            },
+"feature_flags":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "date_prices": boolean,
+"explore_dates": boolean,
+"explore_nights": boolean,
+"external_calendars": boolean,
+"id": boolean,
+"rooms": boolean,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "feature_flags"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "finish_airbnb_import":
 { Args: { "p_blocks": Json,"p_error"?: string,"p_listing": string,"p_request": string }; Returns: undefined
                            },
@@ -994,6 +1082,7 @@ isOneToOne: true
 "capacity": number | null,
 "created_at": string,
 "deleted_at": string | null,
+"deleted_by": string | null,
 "deleted_reason": string | null,
 "description": string,
 "direct_contact": boolean,
@@ -1013,6 +1102,8 @@ isOneToOne: true
 "parking_paid": boolean | null,
 "province": string,
 "public_id": string,
+"public_lat": number | null,
+"public_lng": number | null,
 "reopen_at": string | null,
 "review_note": string | null,
 "reviewed_at": string | null,
@@ -1033,16 +1124,14 @@ isOneToOne: true
       } },
 "owner_activity":
 { Args: Record<PropertyKey, never>; Returns: {
-              "inquiries": number,"listing_id": string,"public_id": string,"views": number,"whatsapp_taps": number
+              "inquiries": number,"listing_id": string,"public_id": string,"views": number
             }[]
                            },
 "owner_billing":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "owner_calendar_days":
-{ Args: { "p_listing": string }; Returns: {
-              "available": boolean,"day": string,"imported": boolean,"manual_available": boolean,"special_price_crc": number
-            }[]
+{ Args: { "p_listing": string }; Returns: Json
                            },
 "owner_has_payment_method":
 { Args: { "p_owner": string }; Returns: boolean
@@ -1055,6 +1144,11 @@ isOneToOne: true
               "arrival": string,"client_name": string,"client_phone": string,"created_at": string,"departure": string,"id": string,"listing_id": string,"listing_title": string,"message": string,"owner_opened_at": string,"people": number,"public_id": string,"source": string,"updated_at": string
             }[]
                            },
+"owner_inquiry_details":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "arrival": string,"client_name": string,"client_phone": string,"created_at": string,"departure": string,"id": string,"listing_id": string,"listing_title": string,"owner_opened_at": string,"people": number,"public_id": string,"source": string,"updated_at": string
+            }[]
+                           },
 "owner_listing_stats":
 { Args: { "p_listing": string }; Returns: {
               "inquiries": number,"views": number
@@ -1062,6 +1156,11 @@ isOneToOne: true
                            },
 "payment_setup_context":
 { Args: { "p_provider": string }; Returns: Json
+                           },
+"photo_sync_pending":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "from_bucket": string,"id": string,"kind": string,"listing_id": string,"path": string,"to_bucket": string
+            }[]
                            },
 "photo_unreferenced":
 { Args: { "p_name": string }; Returns: boolean
@@ -1072,9 +1171,7 @@ isOneToOne: true
             }[]
                            },
 "public_listing_days":
-{ Args: { "p_public_id": string }; Returns: {
-              "available": boolean,"day": string,"special_price_crc": number
-            }[]
+{ Args: { "p_public_id": string }; Returns: Json
                            },
 "purge_listing_page":
 { Args: { "p_public_id": string }; Returns: undefined
@@ -1154,8 +1251,8 @@ isOneToOne: true
 { Args: { "p_owner": string,"p_provider": string,"p_ref": string }; Returns: undefined
                            },
 "search_listings":
-{ Args: { "p_bedrooms"?: number,"p_features"?: (Database["public"]['Enums']["feature"])[],"p_from"?: string,"p_kinds"?: (Database["public"]['Enums']["listing_kind"])[],"p_limit"?: number,"p_max"?: number,"p_min"?: number,"p_people"?: number,"p_province"?: string,"p_to"?: string,"p_zone"?: string }; Returns: {
-              "accepts_monthly": boolean,"accepts_nightly": boolean,"available": boolean,"bathroom_shared": boolean,"bathrooms": number,"bedrooms": number,"canton": string,"capacity": number,"created_at": string,"description": string,"features": (Database["public"]['Enums']["feature"])[],"id": string,"kind": Database["public"]['Enums']["listing_kind"],"lat": number,"lng": number,"min_months": number,"min_nights": number,"monthly_mode": string,"monthly_price_crc": number,"nightly_price_crc": number,"owner_name": string,"owner_whatsapp_verified": boolean,"parking_paid": boolean,"photos": Json,"province": string,"public_id": string,"reopen_at": string,"sort_rank": number,"stay_total_crc": number,"title": string,"updated_at": string,"zone": string
+{ Args: { "p_after_caribe"?: boolean,"p_after_created"?: string,"p_after_id"?: string,"p_bedrooms"?: number,"p_east"?: number,"p_features"?: (Database["public"]['Enums']["feature"])[],"p_from"?: string,"p_kinds"?: (Database["public"]['Enums']["listing_kind"])[],"p_limit"?: number,"p_max"?: number,"p_min"?: number,"p_north"?: number,"p_people"?: number,"p_province"?: string,"p_south"?: number,"p_to"?: string,"p_west"?: number,"p_zone"?: string }; Returns: {
+              "accepts_monthly": boolean,"accepts_nightly": boolean,"available": boolean,"bathroom_shared": boolean,"bathrooms": number,"bedrooms": number,"canton": string,"capacity": number,"created_at": string,"description": string,"features": (Database["public"]['Enums']["feature"])[],"has_more": boolean,"id": string,"kind": Database["public"]['Enums']["listing_kind"],"lat": number,"lng": number,"min_months": number,"min_nights": number,"monthly_mode": string,"monthly_price_crc": number,"nightly_price_crc": number,"owner_name": string,"owner_whatsapp_verified": boolean,"parking_paid": boolean,"photos": Json,"province": string,"public_id": string,"reopen_at": string,"sort_rank": number,"stay_total_crc": number,"title": string,"updated_at": string,"zone": string
             }[]
                            },
 "search_stay_total":
@@ -1164,8 +1261,20 @@ isOneToOne: true
 "seed_admin":
 { Args: { "p_phone": string }; Returns: undefined
                            },
+"set_airbnb_manual_limits":
+{ Args: { "p_per_day": number,"p_wait_minutes": number }; Returns: undefined
+                           },
+"set_feature_flags":
+{ Args: { "p_date_prices": boolean,"p_explore_dates": boolean,"p_explore_nights": boolean,"p_external_calendars": boolean,"p_rooms": boolean }; Returns: undefined
+                           },
 "set_listing_available":
 { Args: { "p_available": boolean,"p_listing": string,"p_reopen_at"?: string }; Returns: undefined
+                           },
+"set_photo_bucket":
+{ Args: { "p_bucket": string,"p_id": string,"p_kind": string }; Returns: undefined
+                           },
+"set_photo_buckets":
+{ Args: { "p_items": Json }; Returns: undefined
                            },
 "start_edit":
 { Args: { "p_listing": string }; Returns: {
@@ -1212,7 +1321,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "feature": "pool"|"pets"|"wifi"|"ac"|"parking"|"ev"|"kids_free"|"beachfront"|"bbq","listing_kind": "casa"|"apartamento"|"habitacion"|"completo","listing_status": "draft"|"review"|"changes"|"rejected"|"payment_due"|"active"|"inactive","plan": "promo"|"paid","request_status": "open"|"closed"|"expired","tariff": "base"|"high"|"low"|"special"
+            "feature": "pool"|"pets"|"wifi"|"ac"|"parking"|"ev"|"beachfront"|"bbq","listing_kind": "casa"|"apartamento"|"habitacion"|"completo","listing_status": "draft"|"review"|"changes"|"rejected"|"payment_due"|"active"|"inactive","plan": "promo"|"paid","request_status": "open"|"closed"|"expired","tariff": "base"|"high"|"low"|"special"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1328,7 +1437,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "feature": ["pool", "pets", "wifi", "ac", "parking", "ev", "kids_free", "beachfront", "bbq"],"listing_kind": ["casa", "apartamento", "habitacion", "completo"],"listing_status": ["draft", "review", "changes", "rejected", "payment_due", "active", "inactive"],"plan": ["promo", "paid"],"request_status": ["open", "closed", "expired"],"tariff": ["base", "high", "low", "special"]
+            "feature": ["pool", "pets", "wifi", "ac", "parking", "ev", "beachfront", "bbq"],"listing_kind": ["casa", "apartamento", "habitacion", "completo"],"listing_status": ["draft", "review", "changes", "rejected", "payment_due", "active", "inactive"],"plan": ["promo", "paid"],"request_status": ["open", "closed", "expired"],"tariff": ["base", "high", "low", "special"]
           }
         }
 } as const

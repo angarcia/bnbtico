@@ -10,7 +10,7 @@ import { fakeHarness } from "./fake-harness";
 const PUBLIC = new URL("../../public/", import.meta.url);
 const portada = readFileSync(new URL("portada.html", PUBLIC), "utf8");
 const SHELL = "<!doctype html><title>shell</title>";
-const ORIGIN = "https://3bstays.com";
+const ORIGIN = "https://3btico.com";
 
 function setup(over: Partial<Env> = {}) {
   const h = fakeHarness();
@@ -33,19 +33,19 @@ function setup(over: Partial<Env> = {}) {
 const production = { ENVIRONMENT: "production" as const };
 
 describe("portada · el HTML estático", () => {
-  it("título, descripción, canónica, Open Graph y Twitter con 3bstays.com y la imagen OG de 1200×630", () => {
+  it("título, descripción, canónica, Open Graph y Twitter con 3btico.com y la imagen OG de 1200×630", () => {
     expect(portada).toContain('<html lang="es-CR">');
     expect(portada).toContain(`<title>${SITE_TITLE}</title>`);
     expect(portada).toContain(`<meta name="description" content="${SITE_DESCRIPTION}" />`);
-    // El lema «Bueno, bonito y bien tico» se retiró de la web hasta registrarlo como marca (2026-11-12).
+    // Ana recupera el lema visible en la portada el 2026-12-07; conserva la descripción SEO.
     expect(SITE_DESCRIPTION).not.toMatch(/bien tico/i);
-    expect(portada).not.toMatch(/bien tico|soon-tagline/i);
+    expect(portada).toContain('<p class="soon-tagline">Bueno, bonito y bien tico!</p>');
     expect(portada).toContain(`<link rel="canonical" href="${SITE_URL}/" />`);
     for (const [k, v] of [
       ["og:type", "website"],
       ["og:locale", "es_CR"],
       ["og:url", `${SITE_URL}/`],
-      ["og:site_name", "3bstays"],
+      ["og:site_name", "3btico"],
       ["og:title", SITE_TITLE],
       ["og:description", SITE_DESCRIPTION],
       ["og:image", `${SITE_URL}/og.jpg`],
@@ -68,7 +68,7 @@ describe("portada · el HTML estático", () => {
     const scripts = [...portada.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]!);
     expect(scripts).toEqual([' type="application/ld+json"']);
     expect(portada).not.toMatch(/<style\b|\sstyle=|\son[a-z]+=/i);
-    expect(portada).not.toMatch(/googletagmanager|gtag|https?:\/\/(?!3bstays\.com|schema\.org)/);
+    expect(portada).not.toMatch(/googletagmanager|gtag|https?:\/\/(?!3btico\.com|schema\.org)/);
   });
 
   it("todo lo que enlaza existe en public/", () => {
@@ -82,7 +82,7 @@ describe("portada · el HTML estático", () => {
   it("el copy de la portada vieja, tratando de usted", () => {
     expect(portada).toContain("Alquile en el Caribe de Costa Rica, directo con quien lo recibe");
     expect(portada).toContain("Muy pronto");
-    expect(portada).toContain("Qué es 3bstays");
+    expect(portada).toContain("Qué es 3btico");
     // Revisión UX C1: la oferta pasa a su tarjeta bajo la foto.
     expect(portada).toContain("Las primeras 50 casas: 12 meses gratis.");
     expect(portada).toContain("<!--cta-propietarios-->");
@@ -159,7 +159,7 @@ describe("portada · producción antes del lanzamiento (LAUNCHED distinto de «t
     expect(await (await t.request("/robots.txt")).text()).toContain("Allow: /");
     const xml = await (await t.request("/sitemap.xml")).text();
     expect(xml.match(/<loc>/g)).toHaveLength(1);
-    expect(xml).toContain("<loc>https://3bstays.com/</loc>");
+    expect(xml).toContain("<loc>https://3btico.com/</loc>");
     expect(t.sitemap).not.toHaveBeenCalled();
   });
 
@@ -186,15 +186,15 @@ describe("wrangler.jsonc · preparado para el corte", () => {
     expect(wrangler.assets.run_worker_first).toContain("/");
   });
 
-  it("producción: solo portada (LAUNCHED=false), todo pasa por el worker y solo en 3bstays.com", () => {
+  it("producción: solo portada (LAUNCHED=false), todo pasa por el worker y solo en 3btico.com", () => {
     const p = wrangler.env.production;
     expect(p.vars).toMatchObject({ ENVIRONMENT: "production", LAUNCHED: "false" });
     expect(p.assets).toMatchObject({ binding: "ASSETS", run_worker_first: true });
-    expect(p.routes).toEqual([{ pattern: "3bstays.com", custom_domain: true }]);
+    expect(p.routes).toEqual([{ pattern: "3btico.com", custom_domain: true }]);
     expect(p.workers_dev).toBe(false);
   });
 
-  it("pruebas se sirve en pruebas.3bstays.com", () => {
-    expect(wrangler.env.pruebas.routes).toEqual([{ pattern: "pruebas.3bstays.com", custom_domain: true }]);
+  it("pruebas se sirve en pruebas.3btico.com", () => {
+    expect(wrangler.env.pruebas.routes).toEqual([{ pattern: "pruebas.3btico.com", custom_domain: true }]);
   });
 });

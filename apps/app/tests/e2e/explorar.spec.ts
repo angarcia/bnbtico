@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./helpers/test";
+import { onlyRooms, onlySearchMode } from "./helpers/flags";
 import type { Seeded } from "../contract/harness";
 import { addDays } from "../../src/domain/dates";
 import { costaRicaToday } from "../../src/domain/inquiry";
@@ -124,7 +125,11 @@ test("Explorar sin barra superior: píldora «Empiece su búsqueda», cuenta, fi
   for (const box of await cards.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))) expect(Math.abs(box - viewport)).toBeLessThanOrEqual(1);
   // La primera es la más nueva (Casa Cocles mensual): nombre, zona, personas y habitaciones, y el precio de la noche.
   await expect(cards.first().locator("h2")).toHaveText("Casa Cocles mensual");
-  await expect(cards.first()).toContainText("Cocles2 personas · 1 dormitorio · 1 baño₡45 000 / noche");
+  await expect(cards.first().locator(".card-zone")).toHaveText("Cocles");
+  for (const label of ["2 personas", "1 dormitorio", "1 baño"]) {
+    await expect(cards.first().locator(".card-capacity").getByTitle(label, { exact: true })).toBeVisible();
+  }
+  await expect(cards.first().locator(".card-price")).toHaveText("₡45 000 / noche");
   await expect(cards.first().locator(".pill")).toHaveCount(0);
   await expect(cards.first().locator(".card-capacity svg")).toHaveCount(3);
   const beachHouse = cards.filter({ hasText: "Casa Manzanillo" });
@@ -211,9 +216,7 @@ test("Filtros cuenta en vivo, no deja un mínimo mayor que el máximo, y «Ver N
   await expect(page.getByRole("group", { name: "Zona", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Zona Todas las provincias" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Ver 10 casas" })).toBeVisible();
-  await page.getByRole("button", { name: "Piscina", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Ver 1 casa" })).toBeVisible();
-  await page.getByRole("button", { name: "Piscina", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Piscina", exact: true })).toHaveCount(0);
   // El número de personas también se recupera de un enlace directo.
   await page.goto("/explorar/filtros?prov=Todas&ppl=4");
   await expect(page.getByRole("button", { name: "Ver 1 casa" })).toBeVisible();
@@ -249,25 +252,35 @@ test("Filtros cuenta en vivo, no deja un mínimo mayor que el máximo, y «Ver N
   await expect(results(page)).toHaveText("10 casas");
 });
 
+test("Filtros: sin lugar oculta las características y Limpiar elimina los filtros de un enlace antiguo", async ({ page }) => {
+  await page.goto("/explorar/filtros?ppl=6&ev=1");
+  await expect(page.getByRole("button", { name: "Ver 0 casas" })).toBeVisible();
+  await expect(page.getByText("Qué necesitan", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Limpiar", exact: true }).click();
+  await page.getByRole("button", { name: "Ver 10 casas", exact: true }).click();
+  await expect(page).toHaveURL(/\/explorar$/);
+});
+
 test("Filtros: tipo de alojamiento de una sola opción, en la URL y en el contador (ticket 06)", async ({ page }) => {
+  onlyRooms();
   await page.goto("/explorar/filtros");
   const tipo = page.getByRole("group", { name: "Tipo de alojamiento" });
   await expect(tipo.getByRole("button")).toHaveText(["Cualquiera", "Completo", "Habitación"]);
   await expect(tipo.getByRole("button", { name: "Cualquiera" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Más dormitorios" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Un dormitorio más" })).toHaveCount(0);
   await tipo.getByRole("button", { name: "Alojamiento completo" }).click();
   // Todas las casas sembradas son alojamientos completos.
-  await page.getByRole("button", { name: "Más dormitorios" }).click();
-  await page.getByRole("button", { name: "Más dormitorios" }).click();
+  await page.getByRole("button", { name: "Un dormitorio más" }).click();
+  await page.getByRole("button", { name: "Un dormitorio más" }).click();
   await tipo.getByRole("button", { name: "Habitación" }).click();
-  await expect(page.getByRole("button", { name: "Más dormitorios" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Más personas" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Un dormitorio más" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Una persona más" })).toBeVisible();
   await expect(tipo.getByRole("button", { name: "Habitación" })).toHaveAttribute("aria-pressed", "true");
   await expect(tipo.getByRole("button", { name: "Alojamiento completo" })).toHaveAttribute("aria-pressed", "false");
   await expect(tipo.getByRole("button", { name: "Cualquiera" })).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("button", { name: "Ver 0 casas" })).toBeVisible();
   await tipo.getByRole("button", { name: "Alojamiento completo" }).click();
-  await expect(page.getByRole("button", { name: "Menos dormitorios" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Un dormitorio menos" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Ver 10 casas" })).toBeVisible();
   await page.getByRole("button", { name: "Ver 10 casas" }).click();
   await expect(page).toHaveURL(/\/explorar\?tipo=completo$/);
@@ -275,22 +288,24 @@ test("Filtros: tipo de alojamiento de una sola opción, en la URL y en el contad
   await page.getByRole("link", { name: /^Filtros/ }).click();
   await expect(tipo.getByRole("button", { name: "Alojamiento completo" })).toHaveAttribute("aria-pressed", "true");
   await tipo.getByRole("button", { name: "Cualquiera" }).click();
-  await expect(page.getByRole("button", { name: "Más dormitorios" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Un dormitorio más" })).toHaveCount(0);
   await expect(tipo.locator('[aria-pressed="true"]')).toHaveCount(1);
   await page.getByRole("button", { name: "Ver 10 casas" }).click();
   await expect(page).toHaveURL(/\/explorar$/);
   await page.goto("/explorar/filtros?tipo=habitacion&beds=3");
-  await expect(page.getByRole("button", { name: "Más dormitorios" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Un dormitorio más" })).toHaveCount(0);
   await page.getByRole("button", { name: "Limpiar", exact: true }).click();
   await expect(tipo.getByRole("button", { name: "Cualquiera" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Más dormitorios" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Un dormitorio más" })).toHaveCount(0);
 });
 
 test("con dólares elegidos, los precios de Filtros se escriben en dólares y se buscan en colones", async ({ page }) => {
   await page.goto("/explorar");
   await page.getByRole("group", { name: "Moneda de los precios" }).getByRole("button", { name: "Dólares" }).click();
   await page.getByRole("link", { name: /^Filtros/ }).click();
-  await expect(page.getByLabel("Precio mínimo por noche")).toHaveAttribute("placeholder", "$ 0");
+  // El signo va delante del campo (AffixInput, historia 07 paso 4), no dentro del texto de ejemplo.
+  await expect(page.locator(".affix", { has: page.getByLabel("Precio mínimo por noche") }).locator(".affix-sign")).toHaveText("$");
+  await expect(page.getByLabel("Precio mínimo por noche")).toHaveAttribute("placeholder", "0");
   await expect(page.getByText(/tipo de referencia/)).toHaveCount(0);
   await page.getByLabel("Precio mínimo por noche").fill("86");
   await page.getByLabel("Precio máximo por noche").fill("98");
@@ -323,7 +338,7 @@ test("cabecera sin el chip mensual: los filtros y ₡ | $ en una fila; el rango 
   // Las diez casas cuestan entre ₡40 000 y ₡85 000 la noche: el rango cuenta en el contador y se ve en Filtros.
   await page.goto("/explorar?min=40000&max=90000");
   await expect(results(page)).toHaveText("10 casas");
-  await expect(page.getByRole("link", { name: /^Filtros/ }).locator(".badge")).toHaveText("2");
+  await expect(page.getByRole("link", { name: /^Filtros/ }).locator(".count-badge")).toHaveText("2");
   const pills = page.locator(".listing-card .card-price");
   await expect(pills).toHaveCount(10);
   for (const text of await pills.allTextContents()) expect(text).toMatch(/\/ noche$/);
@@ -335,12 +350,15 @@ test("cabecera sin el chip mensual: los filtros y ₡ | $ en una fila; el rango 
   await expect(page.getByLabel("Precio máximo por noche")).toHaveValue("90000");
   await expect(page.getByText(/mensual/i)).toHaveCount(0);
 
-  // Las características van en Filtros, con el contador.
+  // El filtro de un enlace antiguo sigue contando y se puede limpiar aunque no haya un lugar elegido.
   await page.goto("/explorar?prov=Guanacaste&pool=1");
   await expect(results(page)).toHaveText("1 casa en Guanacaste");
   await expect(page.getByRole("link", { name: "Filtros (1 activo)" })).toContainText("1");
   await page.getByRole("link", { name: /^Filtros/ }).click();
-  await expect(page.getByRole("button", { name: "Piscina", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Qué necesitan", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Limpiar", exact: true }).click();
+  await page.getByRole("button", { name: "Ver 10 casas", exact: true }).click();
+  await expect(page).toHaveURL(/\/explorar$/);
 });
 
 test("enlaces viejos del modo mensual (?mensual=1, ?modo=monthly, ?desde=) abren Explorar normal, sin error", async ({ page }) => {
@@ -358,6 +376,7 @@ test("enlaces viejos del modo mensual (?mensual=1, ?modo=monthly, ?desde=) abren
 });
 
 test("con llegada y salida, cada tarjeta dice el total orientativo de esas noches; con 30 o más y precio al mes, el mes prorrateado", async ({ page }) => {
+  onlySearchMode("dates");
   const h = await postgrestHarness();
   const today = costaRicaToday(Date.now());
   const day = (n: number) => addDays(today, n);
@@ -390,19 +409,43 @@ test("con llegada y salida, cada tarjeta dice el total orientativo de esas noche
   await h.putDay(ultima.id, { day: day(21), available: true, specialPriceCrc: null });
 });
 
-// Revisión UX N5: en un ordenador, la rejilla de Explorar usa el ancho (3 columnas desde 900 px, 4 desde 1200 px); en el
-// móvil, una casa por fila.
-test("Explorar en escritorio: 3 y 4 columnas; en el móvil, 1", async ({ page }) => {
+test("Explorar en escritorio: dos casas por fila junto al mapa; en el móvil, una", async ({ page }) => {
   const grid = page.locator(".listing-grid:not(.skeleton)");
   const columns = () => grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/explorar");
   await expect(grid.locator(".listing-card").first()).toBeVisible();
-  expect(await columns()).toBe(4);
-  await page.setViewportSize({ width: 1000, height: 800 });
-  expect(await columns()).toBe(3);
+  await expect.poll(columns).toBe(2);
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect.poll(columns).toBe(2);
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await columns()).toBe(1);
+  await expect.poll(columns).toBe(1);
+});
+
+// Revisión de escritorio 2026-11-13, tanda 2 (A6, A7): «Ingresar» es un botón con contorno, no una pestaña elegida; la
+// moneda elegida va en blanco sobre gris neutro.
+test("barra de escritorio: «Ingresar» con contorno y la moneda neutra", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/explorar");
+  const nav = page.getByRole("navigation", { name: "Navegación principal" });
+  const look = (el: Element) => {
+    const c = getComputedStyle(el);
+    return { bg: c.backgroundColor, border: c.borderTopWidth, shadow: c.boxShadow };
+  };
+  expect(await nav.getByRole("button", { name: "Ingresar" }).evaluate(look)).toMatchObject({ bg: "rgba(0, 0, 0, 0)", border: "1px", shadow: "none" });
+  const colones = nav.getByRole("button", { name: "Colones" });
+  await expect(colones).toHaveAttribute("aria-pressed", "true");
+  expect((await colones.evaluate(look)).bg).toBe("rgb(255, 255, 255)");
+  expect(await nav.getByRole("link", { name: "Explorar" }).getAttribute("aria-current")).toBe("page");
+  // Tanda 6 (A10): la ventana de Ingresar va sin la oferta para publicar, que competía con «Recibir código».
+  await nav.getByRole("button", { name: "Ingresar" }).click();
+  const dialog = page.getByRole("dialog", { name: "Ingresar" });
+  await expect(dialog.getByRole("button", { name: /Recibir código/ })).toBeVisible();
+  await expect(dialog.getByTestId("publish-promo-row")).toBeHidden();
+  // En escritorio se pulsa: «Pulse el corazón…» en Favoritos vacío.
+  await page.keyboard.press("Escape");
+  await page.goto("/favoritos");
+  await expect(page.getByText("Pulse el corazón de una casa para guardarla aquí.")).toBeVisible();
 });
 
 test("la moneda cambia al instante en Explorar y la ficha muestra las dos", async ({ page }) => {

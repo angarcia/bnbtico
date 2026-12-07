@@ -1,13 +1,14 @@
-// Favoritos en el teléfono (localStorage `3bstays-favoritos`), compartidos por la ficha SSR y el shell. El toque cambia
+// Favoritos en el teléfono (localStorage `3btico-favoritos`), compartidos por la ficha SSR y el shell. El toque cambia
 // la lista al momento; con sesión, después se escribe en la cuenta y, si falla, se vuelve atrás y se avisa. Sin sesión
 // guardada nunca se toca la red (ni se descarga supabase-js).
 import { useSyncExternalStore } from "react";
 import type { FavoritesApi } from "../domain/api";
 import { FAVORITES_KEY, addFavorite, isFavorite, mergeFavorites, parseFavorites, removeFavorite, serializeFavorites, type FavoriteEntry } from "../domain/favorites";
 import { toast } from "./toast";
+import { OFFLINE_MESSAGE } from "../domain/errors";
 
 /** = SESSION_STORAGE_KEY (data/storage): ese módulo no se importa aquí para no arrastrarlo al JS de la ficha SSR. */
-export const STORED_SESSION_KEY = "3bstays-auth";
+export const STORED_SESSION_KEY = "3btico-auth";
 
 export type FavoritesRemote = Pick<FavoritesApi, "add" | "remove">;
 
@@ -87,13 +88,13 @@ function hasStoredSession(): boolean {
 /** Los adaptadores ya fallan con DomainError (mensaje en español); lo demás (no se pudo ni descargar el adaptador) es la
  *  red. Sin importar errors.ts: no hace falta en el JS de la ficha SSR. */
 export function favoriteErrorMessage(error: unknown): string {
-  return error instanceof Error && "kind" in error ? error.message : "Sin conexión. Revise su internet e intente de nuevo.";
+  return error instanceof Error && "kind" in error ? error.message : OFFLINE_MESSAGE;
 }
 
 export const favoritesStore = createFavoritesStore({
   // Sin localStorage (el worker, modo privado estricto) cada llamada falla y el store sigue en memoria.
   storage: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) },
-  remote: async () => (hasStoredSession() ? (await import("../client/supabase-data")).favoritesApi() : null),
+  remote: async () => (hasStoredSession() ? (await import("./supabase-data")).favoritesApi() : null),
   now: () => new Date().toISOString(),
   onError: (error) => toast(favoriteErrorMessage(error)),
 });

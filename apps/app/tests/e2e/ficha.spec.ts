@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "./helpers/test";
+import { BUILD_FLAGS } from "./helpers/flags";
 import type { Seeded } from "../contract/harness";
 import { serviceClient, sql } from "../db/local";
 import { postgrestHarness } from "../db/postgrest-harness";
@@ -66,7 +67,7 @@ test("la ficha real llega renderizada del servidor e hidrata sin avisos ni volve
   expect(res?.status()).toBe(200);
   const source = await res!.text();
   expect(source).toContain('<meta property="og:title" content="Casa Playa Negra" />');
-  expect(source).toContain(`<link rel="canonical" href="https://3bstays.com/casa/${casa.publicId}" />`);
+  expect(source).toContain(`<link rel="canonical" href="https://3btico.com/casa/${casa.publicId}" />`);
   expect(source).toMatch(/<h1[^>]*>Casa Playa Negra<\/h1>/);
 
   await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
@@ -165,8 +166,8 @@ test("a 375 px la foto es 5:4, a todo el ancho y pegada arriba, e hidrata sin av
 /** Cambia la moneda como lo haría el selector de otra pantalla u otra pestaña del navegador (mismo almacenamiento y aviso). */
 const chooseCurrency = (page: Page, currency: "USD" | "CRC") =>
   page.evaluate((c) => {
-    localStorage.setItem("3bstays_currency", c);
-    dispatchEvent(new StorageEvent("storage", { key: "3bstays_currency" }));
+    localStorage.setItem("3btico_currency", c);
+    dispatchEvent(new StorageEvent("storage", { key: "3btico_currency" }));
   }, currency);
 
 // Ronda de Ana del 2 nov, ticket 08: sin fechas la barra lleva solo el precio por noche («Mensual» va con 30 noches o más, en
@@ -192,18 +193,59 @@ test("una casa con precio al mes lo muestra en la casilla «Alquiler mensual», 
   await expect(page.getByTestId("monthly-line")).toHaveCount(0);
   await expect(page.getByTestId("monthly-usd")).toHaveCount(0);
   const tile = page.locator(".feature-tiles > div").first();
-  await expect(tile).toHaveText("Alquiler mensual₡2 500 000 / mes");
-  await expect(tile.locator("small")).toHaveText("₡2 500 000 / mes");
+  await expect(tile.getByText("Alquiler mensual", { exact: true })).toBeVisible();
+  await expect(tile.locator("small")).toHaveText("₡2 500 000 / mes", { useInnerText: true });
   const [wide, grid] = await Promise.all([tile.boundingBox(), page.locator(".feature-tiles").boundingBox()]);
   expect(wide!.width, "ocupa dos de las tres columnas").toBeGreaterThan(grid!.width / 2);
   await chooseCurrency(page, "USD");
-  await expect(tile.locator("small")).toHaveText("₡2 500 000 / mes");
+  await expect(tile.locator("small")).toHaveText("₡2 500 000 / mes", { useInnerText: true });
+});
+
+// Revisión de escritorio 2026-11-13, tanda 3 (M1, A3): en escritorio el mensual va junto al precio y no entre las
+// características, que son una lista sin cajas; el contacto dice a quién y por dónde y lleva dos avisos.
+test("en escritorio: mensual junto al precio, características sin cajas y «Escribir a … por WhatsApp» con dos avisos", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/casa/${cara.publicId}`);
+  await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
+  await expect(page.getByTestId("cta-monthly")).toHaveText("Alquiler mensual: ₡2 500 000 / mes", { useInnerText: true });
+  await expect(page.locator(".feature-tiles > .tile-wide")).toBeHidden();
+  const plain = await page.locator(".feature-tiles > div:not(.tile-wide)").first().evaluate((el) => {
+    const c = getComputedStyle(el);
+    return { bg: c.backgroundColor, shadow: c.boxShadow };
+  });
+  expect(plain).toEqual({ bg: "rgba(0, 0, 0, 0)", shadow: "none" });
+  expect(await page.locator(".listing-head").evaluate((el) => getComputedStyle(el).textAlign)).toBe("left");
+  // En escritorio el calendario lleva el símbolo de la moneda en cada noche («₡1 250 000», no «1 250 000»); sin precios por
+  // fecha (feature flag), el precio base va con su símbolo en la leyenda.
+  await page.locator(".listing-calendar").scrollIntoViewIfNeeded();
+  if (BUILD_FLAGS.datePrices) await expect(page.locator(".listing-calendar .day:not(.is-past):not(.is-busy) .day-sub").first()).toHaveText(/^₡/);
+  else await expect(page.locator(".listing-calendar .legend-price")).toHaveText(/^₡[\d\s]+ \/ noche$/);
+
+  const panel = page.locator(".listing-contact-inline");
+  const host = (await page.locator(".host-name").textContent())!;
+  await expect(panel.getByRole("button", { name: `Escribir a ${host} por WhatsApp` })).toBeVisible();
+  await expect(panel.getByLabel("Personas (opcional)")).toHaveAttribute("placeholder", "Opcional");
+  await expect(panel.locator(".consent")).toHaveCount(1);
+  await expect(panel.locator(".consent")).toHaveText(/necesita verificar su WhatsApp con un código/);
+  expect(await panel.locator(".safety").evaluate((el) => getComputedStyle(el).color)).toBe(await page.locator("body").evaluate((el) => getComputedStyle(el).color));
+
+  // Tanda 6: con dólares, el mensual también sale bajo el precio, en dólares.
+  await chooseCurrency(page, "USD");
+  await expect(page.locator(".cta-usd .cta-monthly")).toBeVisible();
+  await expect(page.locator(".cta-usd .cta-monthly")).toContainText(/Alquiler mensual: ≈ \$[\d\s\u00a0]+ \/ mes/);
+  await chooseCurrency(page, "CRC");
+  // «WhatsApp verificado» explica al pasar el cursor qué se verificó.
+  await expect(page.getByTestId("host-line").getByText("Anfitrión · WhatsApp verificado")).toHaveAttribute("title", "Confirmamos que este número recibe mensajes de WhatsApp");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByTestId("cta-monthly")).toBeHidden();
+  await expect(page.locator(".feature-tiles > .tile-wide")).toBeVisible();
 });
 
 // Densidad y tarjetas (Daniel, 2026-10-29): la ficha no lleva «₡ | $»; la barra muestra las dos monedas, elija la que elija.
 test("la ficha muestra las dos monedas, sin selector", async ({ page }) => {
   const seen = watch(page);
-  await page.addInitScript(() => localStorage.setItem("3bstays_currency", "USD"));
+  await page.addInitScript(() => localStorage.setItem("3btico_currency", "USD"));
   await page.goto(`/casa/${casa.publicId}`);
   await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
   await expect(page.getByTestId("main-price")).toHaveText("₡95 000 / noche");
@@ -283,7 +325,7 @@ test("ni hidratar ni cambiar de moneda cambian el alto de la barra", async ({ pa
   await expect(page.getByRole("button", { name: /Ver en/ })).toHaveCount(0);
   // El botón de contacto tampoco es un botón todavía: una caja apagada del mismo tamaño.
   await expect(page.getByRole("button", { name: "Contactar por WhatsApp", exact: true })).toHaveCount(0);
-  await expect(page.locator(".cta-bar .btn-wa.is-pending")).toBeVisible();
+  await expect(page.locator('.cta-bar span.btn-wa[aria-hidden="true"]')).toBeVisible();
   const before = await barHeight(page);
   const text = await page.locator(".cta-prices").innerText();
 
@@ -374,6 +416,44 @@ test("en escritorio la ficha va a dos columnas con el contacto a la derecha; en 
   expect(await page.locator(".cta-bar").evaluate((el) => getComputedStyle(el).position)).toBe("fixed");
 });
 
+// Revisión de escritorio 2026-11-13, A4: la ficha y sus páginas de estado llevan la barra superior de escritorio. Se monta
+// tras hidratar, en una caja que el HTML del servidor ya reserva: la portada no baja al hidratar.
+test("en escritorio la ficha lleva la barra superior en su caja reservada; en el móvil, no", async ({ page }) => {
+  const html = await (await page.request.get(`/casa/${casa.publicId}`)).text();
+  expect(html, "la caja de la barra viene del servidor").toContain('<div class="site-top-bar"></div>');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/casa/${casa.publicId}`);
+  await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
+  const nav = page.getByRole("navigation", { name: "Navegación principal" });
+  await expect(nav.getByRole("link", { name: "Favoritos" })).toBeVisible();
+  const [slot, hero] = await page.evaluate(() => [".site-top-bar", ".hero"].map((q) => document.querySelector(q)!.getBoundingClientRect().toJSON()));
+  expect(slot.height).toBe(72);
+  expect(hero.top, "la portada empieza bajo la barra").toBeGreaterThanOrEqual(slot.bottom);
+  // Como las demás pantallas que no son pestañas, la ficha lleva su flecha de volver (Ana, 2026-11-13).
+  await expect(page.getByRole("link", { name: "Volver a Explorar" })).toBeVisible();
+  // La barra tiene fondo propio y va por encima de la ficha: al bajar no se ve la foto a través.
+  expect(await page.locator(".site-top-bar").evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  expect((await page.locator(".site-top-bar").boundingBox())!.y).toBe(0);
+  await nav.getByRole("link", { name: "Explorar" }).click();
+  await expect(page).toHaveURL(/\/explorar$/);
+
+  await page.goto("/casa/CT-99999");
+  await expect(page.getByRole("heading", { name: "Este enlace no existe" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Volver a Explorar" })).toBeVisible();
+  await page.goto("/no-existe");
+  await expect(page.getByRole("heading", { name: "No encontramos esta página" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Volver" })).toBeVisible();
+  await page.goto("/casa/CT-99999");
+  await expect(page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Explorar" })).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(`/casa/${casa.publicId}`);
+  await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
+  await expect(page.locator(".site-top-bar")).toBeHidden();
+});
+
 // «Enlace copiado» y el contador del hero se animan al cambiar, no al pintarse por primera vez.
 test("compartir no se anima al abrir la ficha, solo al cambiar; deslizar marca el puntito de la foto", async ({ page }) => {
   await page.addInitScript(() => {
@@ -413,7 +493,7 @@ test("descripción larga: párrafos, «Ver más» a pantalla completa y atrás l
   const res = await page.goto(`/casa/${descrita.publicId}`);
   const source = await res!.text();
   expect(source).toContain('<div class="listing-description is-clamped" data-testid="listing-description"><p>Cabina de madera');
-  expect(source).toContain('<span class="btn btn-soft btn-more is-pending" aria-hidden="true">Ver más</span>');
+  expect(source).toContain('<span aria-hidden="true" class="btn btn-primary btn-block">Ver más</span>');
   await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
   const text = page.getByTestId("listing-description");
   await expect(text.locator("p")).toHaveCount(4);

@@ -1,3 +1,543 @@
+## 2026-12-07 · Aplicar la opción 11 y recuperar el lema en la portada (Ana)
+
+Ana pide usar la opción 11, `3btico-junto-b-reforzada.svg`, en la app de pruebas y en la portada principal publicada desde `main`. Se derivan dos SVG del mismo original: terracota `#B44C30` para las cabeceras y crema `#FFFBF2` para la portada. Solo se ajusta el encuadre al espacio existente, sin alterar los trazos; se conservan los iconos del símbolo B y todas las propuestas archivadas. El SVG de la app vive bajo `/assets/`, cubierto por la excepción pública de Access existente.
+
+Por petición expresa de Ana vuelve el texto visible **«Bueno, bonito y bien tico!»**, bajo el logo de la portada; esta instrucción sustituye la retirada del lema del 2026-11-12. No acredita un registro de marca. Se conserva la descripción SEO actual. La misma portada se previsualiza en `/?pronto=1` en pruebas y se publica en `/` desde `main`, manteniendo `LAUNCHED=false`. La publicación en ambos entornos queda pendiente de revisión visual manual e integración; editar los archivos no despliega.
+
+## 2026-12-06 · Logo provisional de 3btico y conservación de las propuestas (Ana)
+
+Ana elige «de momento» la opción 11 de la [comparativa de logos](../design/logo/3btico/comparativa-logos.svg), correspondiente a `design/logo/propuestas/nombre-3btico-2026-11-12/3btico-junto-b-reforzada.svg`. Es una selección provisional, no una aprobación definitiva de toda la identidad. Pide conservar también el resto de logos en un commit para que no se pierdan: se copian los originales locales con sus variantes, vistas y comparativas, sin modificarlos. Procedencia e inventario en [design/logo/3btico/README.md](../design/logo/3btico/README.md). La sustitución de los recursos de la app queda pendiente de ejecución.
+
+## 2026-12-06 · Cambio completo de marca y dominio a 3btico (Ana)
+
+Ana confirma que compraron `3btico.com` en GoDaddy y aprueba cambiar tanto el dominio como la marca y los identificadores internos, siguiendo la secuencia del cambio anterior. Destinos preparados: `pruebas.3btico.com`, `refactor.3btico.com` y `3btico.com`; workers `3btico-pruebas`, `3btico-refactor` y `3btico-production`. Producción conserva solo la portada (`LAUNCHED=false`); la migración no abre la app al público.
+
+Se actualizan textos, SEO, manifest, ruta `/que-es-3btico` (la anterior redirige), claves del teléfono, nombre del build, correo técnico de admins, nombres de los trabajos diarios y secreto del reloj. Las funciones SQL se copian desde su última definición en una migración nueva, conservando firmas y permisos. Se mantienen cuentas, casas, teléfonos y factores TOTP. El dominio nuevo tiene almacenamiento propio: hace falta volver a entrar; favoritos anónimos y borradores locales no viajan entre dominios.
+
+Excepciones de compatibilidad: se conservan la clave de idempotencia de clientes de Stripe `3bstays-customer-*`, los UID de eventos iCal y el candado `3bstays.promo_slot`. Motivo: un cambio de marca no debe duplicar clientes de pago, recrear bloqueos importados ni dividir la exclusión mutua de transacciones en curso. No son textos de marca para la interfaz. Se mantienen también el proyecto Supabase `bnbtico-pruebas`, el `project_id` local y el bucket de copias `bnbtico-copias`. El futuro proyecto de producción pasa a llamarse `3btico-prod`.
+
+La aplicación principal de Cloudflare Access será independiente para el dominio nuevo, conservando Emails; solo las excepciones Bypass se comparten. Antes del despliegue se retiran los cron triggers del worker antiguo para no duplicar trabajos ni superar la cuota de la cuenta; se conserva su configuración para volver atrás. La purga en Vault y Stripe se cambian después de comprobar el destino nuevo. La limpieza y redirección de dominios anteriores se revisan después: no se ejecutan por esta decisión.
+
+El logotipo con texto 3btico queda pendiente de que Ana identifique el archivo; no se elige una propuesta por iniciativa del agente. Preparación local y comprobaciones por realizar: [guion del cambio](../.scratch/dominio-3btico/guion.md). Esta entrada no acredita migraciones aplicadas, pruebas pasadas ni despliegues realizados.
+
+## 2026-11-25 · Escritorio: barra sobre el mapa, Ayuda e Ingresar en ventana, Cuenta sin casas en su columna
+
+Se echan en falta cuatro ajustes de escritorio que se habían acordado y no estaban en el código: no aparecen en ningún commit, rama, stash ni sesión de este Mac (se buscaron todos los merges desde el 10 de noviembre: ninguno pisó cambios de `develop`), así que se rehacen aquí.
+
+- **Explorar:** la barra superior va a todo el ancho, con el margen de la pantalla: el logo empieza encima del borde izquierdo del mapa y lo del final acaba sobre la lista. Las demás pantallas siguen centradas a 1232 px.
+- **«Ayuda por WhatsApp» de la barra** abre una ventana sobre la pantalla actual, como Consultas e Ingresar, con el mismo contenido de `/ayuda` (que sigue siendo la pantalla del teléfono y de la fila de Cuenta).
+- **Ingresar es siempre una ventana en escritorio**, también al llegar sin sesión a una dirección privada o desde un flujo (`/cuenta?next=…`): la de la barra, con el modo de publicar si toca. Cerrarla vuelve atrás (o a Explorar); al entrar, sigue a su destino.
+- **Cuenta sin casas** usa la columna izquierda de la Cuenta del anfitrión, y «Mi perfil» se edita en su tarjeta (también con `?editar=1`), en vez de estirarse a todo el ancho o abrirse a pantalla completa.
+- **Favoritos:** el botón de WhatsApp de una tarjeta ya no se sale cuando otra de la fila es más alta (la tarjeta llena su celda, como en Explorar).
+
+Motivo: en escritorio, Ayuda e Ingresar no deben sacar de la pantalla en la que se está, y Cuenta debe verse igual con casas o sin ellas.
+
+## 2026-11-25 · Explorar busca las casas del área visible al mover el mapa
+
+Ana pide (historia #96) que la lista y los marcadores se actualicen al mover o acercar el mapa. Decisiones del mismo día: manda el área del mapa sobre la zona elegida; se busca en el mapa de escritorio y en el mapa completo del teléfono (el mapa pequeño de la lista sigue sin moverse con el dedo); al cambiar un filtro se mantiene el área; el área va en la URL.
+
+- **Cuándo busca:** solo tras un gesto del viajero (arrastrar, rueda, pellizco, teclado, «+» y «−»), cuando el mapa lleva 300 ms quieto: una ráfaga de gestos es una búsqueda. Los encuadres de la app (resultados, zona, casa elegida) no buscan, así que no hay bucles; los resultados de un área nunca mueven el encuadre.
+- **Qué busca:** `search_listings` con `p_west`, `p_south`, `p_east`, `p_north` (migración `20261125180000_buscar_area_mapa`) filtra en Postgres por el punto público guardado (`public_lat`/`public_lng`, el que pinta el marcador; nunca el real), antes del límite de 60 y del total; índice `listings_public_point_idx`. Con el área no se manda zona ni provincia: no hay un radio oculto. Mismo límite y «Ver más casas»; con más páginas, «Más de N casas».
+- **URL y caché:** `?area=oeste,sur,este,norte`, redondeada hacia fuera a 3 decimales (unos 110 m), en la clave de la consulta: gestos casi iguales y volver a un área reutilizan la caché. Atrás, recargar y un enlace compartido vuelven al área. Elegir después una zona sustituye el área.
+- **Respuestas y errores:** cada área es una consulta aparte (una respuesta vieja no pisa la nueva) y la petición superada se cancela. Si falla, siguen las casas de la última búsqueda buena con «No pudimos actualizar las casas. Se ven las de la búsqueda anterior.» y «Reintentar». La casa elegida que sale del área cierra su tarjeta.
+- **Cerrar el mapa completo del teléfono** (arreglo del mismo día, lo vio Daniel en pruebas): «Ver lista» y Atrás vuelven a la entrada de la lista de antes de abrir el mapa, que no llevaba el área, y salían todas las casas (p. ej. la de Santa Teresa tras acercar el Caribe). Ahora, al cerrarlo, la lista toma el área buscada con el mapa abierto.
+- **Textos:** «N casas en esta zona del mapa» en la línea de resultados y «Zona del mapa» en la píldora y en Filtros; en escritorio, Filtros y «Qué necesitan» salen también con el área.
+- **Coste medido** (local, 5 000 casas activas en una transacción deshecha): un área de Cahuita 0,57 ms; todo el país 6,9 ms; el filtro usa el índice (31 bloques). Evidencia en `.scratch/buscar-area-mapa/evidencia.md`.
+
+Motivo: explorar por el mapa como en otros catálogos, sin descargar el catálogo entero ni revelar el punto real de las casas.
+
+## 2026-11-25 · Acciones sobre la foto en Mis casas y en Mi casa
+
+Ana aprueba, con capturas, las composiciones de las historias #95 y #92 (implementadas a partir de su texto: los mockups no estaban en el repositorio).
+
+- **Tarjetas de Mis casas (#95):** Compartir pasa a ser un icono arriba a la derecha de la foto (nombre accesible «Compartir casa»); Calendario y Consultas, con varias casas, iconos abajo a la derecha de la foto, Calendario primero, con el contador de consultas nuevas. El estado sigue arriba a la izquierda. Sin fila de acciones debajo: nombre, zona y los botones de cada estado (borrador, cambios, pago, parada), como antes. Botones de 44 px sobre crema al 70 % (el de la ficha pública), hermanos del enlace estirado y por encima de él. En escritorio, los mismos iconos sobre la foto: sin el texto «Calendario» y «Consultas» de la tanda 4 (2026-11-13).
+- **Mi casa en el teléfono (#92):** sobre la portada de la casa publicada, «＋ Añadir otra casa» arriba a la izquierda, con el aspecto de «Ver ficha» y el mismo recorrido que el «+» (borrador pendiente incluido), solo cuando la cuenta tiene una única casa y la lista ya se conoce; sin la franja de cabecera que dejaba el «+». Compartir como icono arriba a la derecha; el estado baja a la esquina inferior izquierda, frente a «N fotos». Con varias casas, el detalle lleva Compartir y el estado abajo, pero no «Añadir otra casa». Los botones se desplazan con la foto. Escritorio y admin no cambian; una casa nunca publicada conserva su detalle con el «+» arriba.
+- **Cifras de 30 días** más bajas también en el teléfono (88 px, como ya estaban en escritorio), con sus dos columnas iguales.
+- **«Compartir» al pie de Mi casa** (botón con el enlace debajo) se queda: Ana no pidió quitarlo.
+- **Presupuesto:** el trozo del Calendario sube de 9,2 a 9,3 KB (`.size-limit.json`). Ya estaba en el límite y pasaba por 2 B solo porque cambian los nombres con hash de los trozos que importa; no lleva código de estas historias. El trozo «Pantallas de las pestañas» sube de 27,95 a 28,3 KB: ya pasaba por 190 B con el commit `9ac9f84` (Cuenta y Ayuda de escritorio) y estas historias añaden 147 B (el icono de compartir sobre la foto, los iconos de Calendario y Consultas y «Añadir otra casa»). Los demás límites no cambian.
+
+Motivo: tarjetas más compactas, con las herramientas de cada casa a mano sobre su foto, y «Mi casa» sin hueco arriba, con una forma clara de añadir otra casa.
+
+## 2026-11-25 · La descripción no tiene mínimo
+
+Ana pide quitar el mínimo de 80 caracteres de la descripción (historia #94). La descripción sigue siendo opcional y con tope de 2000; vacía o con cualquier largo hasta 2000 es válida, al crear y al editar.
+
+- **Frontend y dominio:** fuera `DESCRIPTION_MIN`, el aviso en ocre de descripción corta y el contador «Faltan N caracteres» (con su estilo `.description-short`). El contador muestra «n / 2000»; vacía, «Puede añadirla después». La descripción vacía sigue avisando en ocre («Sin descripción.»), sin bloquear.
+- **Base:** ya no exigía el mínimo desde las migraciones del 2 y 3 de noviembre; solo el tope. El mensaje de ese tope pasa a «La descripción puede tener como mucho 2000 caracteres.» (migración `20261125120000_descripcion_sin_minimo`, que solo cambia el texto en `listing_edit_check`, `save_edit` y `listing_submit`), el mismo que `DESCRIPTION_LENGTH_ERROR` y el fake, como exige la suite de contrato.
+- Sin cambios en el tratamiento de espacios (se cuentan caracteres sin los de los extremos), borradores, permisos ni revisión.
+
+Motivo: decisión de Ana (historia #94); si la descripción es opcional, una breve no tiene por qué pedir más.
+
+## 2026-11-25 · La versión nueva se aplica sola al abrir la app
+
+Hasta hoy la versión nueva esperaba a que se tocara «Actualizar», y recargar no bastaba: el navegador no activa un service worker que espera mientras la pestaña siga abierta, aunque se recargue. Ana vio otra vez «Solicite un código nuevo» al ingresar en escritorio con una versión del 17 de noviembre, anterior al arreglo, que su navegador seguía sirviendo ocho días después.
+
+- **Al abrir o recargar la app con una versión nueva ya esperando**, se aplica sola: se recarga una vez y queda en la nueva, sin aviso (`sw-register.ts`, mensaje `skip-waiting-if-alone` en `sw.ts`).
+- **Solo si es la única pestaña de 3bstays** (lo comprueba el service worker): al activarse borra los archivos de la versión vieja y otra pestaña abierta con ella fallaría al cargar una pantalla. Con más pestañas, el aviso de siempre.
+- **Nunca dentro del asistente de publicar**, como el aviso.
+- **El aviso «Hay una versión nueva · Actualizar»** sigue para quien tiene la app abierta cuando llega el despliegue.
+- **Una sola recarga, con la versión ya activada:** la pestaña recarga cuando el service worker nuevo pasa a `activated`, no en `controllerchange`, que llegaba dos veces (al activarse y al reclamar la pestaña) y podía recargar aún con la vieja. Vale también para «Actualizar».
+
+Motivo: que nadie se quede días en una versión vieja, con fallos ya arreglados, sin perder lo que se está haciendo en otra pestaña ni en el asistente.
+
+## 2026-11-24 · El límite del JS inicial cuenta solo lo que se carga al arrancar
+
+El límite «JS inicial» de `.size-limit.json` se escribe como «todos los `.js` menos los trozos diferidos», y la lista de diferidos se había quedado atrás: contaba diez trozos que la SPA no carga al arrancar (`phone-draft`, `ical`, `stepper`, `hydrate-listing`, `dismiss`, `feature-choices`, `random-uuid`, `legacy-storage`, `account`, `chunk-error`), 4,2 KB en total. Marcaba 160,4 KB de 161 cuando al arrancar se cargan 156,2 KB.
+
+- **Excluidos esos diez.** El límite sigue en 161 KB; el JS inicial queda en 156,2 KB, con 4,8 KB de margen (la guía pide al menos 1 KB).
+- **Comprobación nueva en `pnpm size`** (local y CI): `scripts/js-inicial.mjs` sigue las importaciones estáticas desde la entrada de `index.html` y `start-shell` y falla si el límite cuenta un trozo que no se carga al arrancar o deja fuera uno que sí. Así la lista no puede volver a desfasarse en ninguno de los dos sentidos.
+
+Motivo: el presupuesto es del JS que se descarga al abrir la app; contar trozos diferidos lo hacía parecer al límite y habría llevado a recortar donde no hacía falta.
+
+## 2026-11-24 · Textos también fuera del JSX, y el trozo del Calendario a 9,2 KB
+
+Siguen el paso 3 (2026-11-23): la regla de `consistencia.test.ts` vigilaba solo el texto del JSX y quedaban unas 200 cadenas para personas en constantes, avisos y errores (`toast(…)`, `setError(…)`, `DomainError(…)`, etiquetas en objetos).
+
+- **Regla nueva de `consistencia.test.ts`** (la 6 de `docs/componentes.md`): en los TS y TSX de `client/` y `shared/`, fuera de `copy/`, ninguna cadena que parezca una frase en español (tildes, eñe, signos del español o varias palabras seguidas), ni una palabra suelta que vaya a un sitio que se enseña (`label:`, `title:`, `toast(…)`, `DomainError(…)`…). Las técnicas que no se enseñan (errores que el propio código captura, el mensaje de la base que se compara, un `console.error`, clases CSS) van en `STRING_EXCEPTIONS` con su motivo, y otra prueba avisa si una excepción sobra. El dominio, los adaptadores y el worker quedan fuera, como antes.
+- **Movidas a los catálogos de su área**, sin cambiar ningún texto. Repetidas, una sola vez: `GENERIC_MESSAGE` y el nuevo `OFFLINE_MESSAGE` en `domain/errors.ts`, y el aviso de una casa pendiente de pago en `paymentDueCard` (`domain/subscription.ts`, junto a `reminderCard`), que Mis casas y Suscripción escribían cada una.
+- **Contador:** las unidades de `Stepper` pasan a ser claves (`people`, `bedrooms`, `bathrooms`, `nights`); el texto («Una persona menos») sale de `shared/ui/copy/ui.ts`.
+- **Presupuesto:** el trozo del Calendario sube de 9,1 a 9,2 KB (`.size-limit.json`): con sus textos en el catálogo y los hooks del paso 4 pesaba 9,2 KB. Los demás límites no cambian; el JS inicial queda en 160,4 KB (límite 161).
+
+- **El dominio**, con 352 frases en 43 archivos (estados, avisos de la suscripción, errores, mensajes de WhatsApp; muchas las comparten el worker y la base), no se mueve todavía: `tests/unit/textos-dominio.json` guarda cuántas tiene cada archivo y `consistencia.test.ts` falla si uno suma (las nuevas van en un catálogo `domain/*-copy.ts`, como `calendar-copy.ts`) o si baja sin bajar su tope. Se moverán cuando haya fecha para un segundo idioma.
+
+Motivo: una frase en un `toast` o un error se traduce igual que una del JSX; sin la regla, cada pantalla nueva volvería a escribirlas en el código.
+
+## 2026-11-23 · Textos en catálogos a mano, sin Paraglide (paso 3 de la estructura del frontend)
+
+Ana eligió **catálogos TypeScript a mano** tras la prueba de Paraglide JS 3.2.2 (rama local `prueba-paraglide`, resultado en `.scratch/estructura-frontend/propuesta.md`). Paraglide funcionó con Favoritos y con la ficha del worker en dos idiomas, pero su runtime suma unos 1,28 KB al JS inicial aunque solo haya español, y lo deja en 161,36 KB, por encima del límite de 161 KB; no se deja recortar.
+
+- **Forma:** una carpeta `copy/` por área (`client/<área>/copy/`; la ficha, `shared/copy/`; los componentes comunes, `shared/ui/copy/`) con un módulo por pantalla o pieza y un `export const` por mensaje, que la pantalla importa como espacio de nombres (`import * as FAVORITES_COPY from "./copy/favorites"`, y en el JSX `FAVORITES_COPY.title`). Mensajes completos; lo que lleva datos es una función con parámetros con nombre (`count({ count, signedIn })`). Donde la frase lleva marcado en medio, la función recibe esa pieza y devuelve la frase entera en trozos, sin partirla en el componente. Se descartó un objeto `as const` por catálogo: el minificador no acorta las propiedades y un objeto del JS inicial arrastra también los textos de las piezas diferidas (con los de `shared/`, el JS inicial pasaba de 160,14 a 161,08 KB; con módulos, 160,38 KB). Por lo mismo, los textos de una pieza diferida van en su propio módulo, que viaja con su trozo.
+- **Plurales** con `domain/plural.ts` (`Intl.PluralRules("es")`; la forma «many» de los millones, si el mensaje la da).
+- **Regla:** `consistencia.test.ts` falla si un TSX de `src/` escribe texto suelto en el JSX (texto, atributos que se leen o se oyen como `label`, `title`, `aria-label`, `placeholder`, `alt`, `hint`, `body` o `confirmLabel`, y `text:` de las etiquetas).
+- **Sin segundo idioma todavía:** cuando haya uno, cada catálogo tendrá su versión con el mismo tipo y se elegirá el idioma en la ficha del worker y en la SPA; la clave de caché de la ficha tendrá que llevarlo, y para buscadores, la URL.
+- **Hecho en todas las áreas** el mismo día, un commit por área (`shared`, Explorar, el marco y `comun`, Cuenta, el admin y las partes de `propietario`). El JS inicial pasa de 159,95 a 160,71 KB (límite 161 KB); cada trozo diferido crece lo que pesan sus textos. Los textos no cambian, salvo los plurales que antes no los tenían (en la revisión del admin, «1 fotos» pasa a «1 foto»).
+- **Catálogos y trozos:** un catálogo lo importan solo los archivos que viajan en el mismo trozo (por eso hay uno por pantalla o pieza, junto a ella); si lo comparten una pieza del JS inicial y otra diferida, Rolldown parte el código en un trozo más y se pierde compresión (con un solo catálogo para la lista y la tarjeta de Explorar, +1,4 KB). Los catálogos de los archivos de un grupo de `vite.config.ts` (`marco`, `cuenta`, `admin`, `propietario`, `airbnb` y `airbnb-management`) entran en el mismo grupo, y `domain/plural.ts` va en `marco`.
+
+Motivo: con catálogos a mano el JS inicial solo paga los textos, sin dependencia nueva ni paso de compilación. Con la misma forma de catálogo se puede pasar a Paraglide más adelante sin rehacer las pantallas.
+
+## 2026-11-23 · CSS por área: siete capas y todo cargado al arrancar (paso 2 de la estructura del frontend)
+
+Al construir el paso 2 se ajusta lo aprobado el 2026-11-22:
+
+- **Capas:** `tokens, base, componentes, areas, sin-movimiento, escritorio, encima` (la propuesta decía `tokens, base, componentes, areas, marco`). El escritorio de todas las hojas va en una capa propia, `escritorio`, que gana al teléfono como antes ganaba `13-escritorio.css` por ir el último; `sin-movimiento` reúne lo de «reducir movimiento», que iba detrás de las pantallas del teléfono; `encima`, el aviso de girar el teléfono. `13-escritorio.css` desaparece: el marco común de escritorio vive en `client/app/marco.css`.
+- **Carga:** cada área tiene su hoja junto a su carpeta, pero `styles/global.css` las importa todas y se cargan al arrancar, como antes. Cargar el CSS con el trozo de cada pantalla queda para cuando se mida el parpadeo y la ficha del worker, que necesita su CSS en la primera respuesta.
+- **Leaflet fuera de capa:** su CSS llega con el trozo del mapa y sin capa; una regla en capa le perdería siempre, así que los ajustes de Leaflet y de sus contenedores quedan fuera de capa, como estaban.
+
+Motivo: el resultado tenía que ser idéntico al de antes. Se comprobó comparando el estilo calculado de cada elemento en los 630 estados distintos que recorre la e2e (móvil y escritorio, con `:hover`, `:active` y `:focus` forzados, con y sin «reducir movimiento»): cero diferencias. Cuatro reglas van en otra capa que la de su archivo para conservar quién ganaba; cada una lleva el motivo en un comentario.
+
+## 2026-11-22 · Estructura del frontend por áreas y textos fuera del código
+
+Ana aprobó la propuesta de `.scratch/estructura-frontend/propuesta.md`, contrastada con guías (Bulletproof React, colocación de Kent C. Dodds, TanStack Query y Router, React, MDN y W3C), con sus opciones por defecto:
+
+- **Carpetas por área** en `apps/app/src/client/` (`app/`, `explorar/`, `casa/`, `publicar/`, `propietario/`, `cuenta/`, `admin/`, `comun/`), cada una con su pantalla, consultas, hooks y piezas; `shared/ui/` para los componentes comunes de la historia 07. Dependencias en un solo sentido (`shared` → áreas → `app`): un área no importa otra; lo vigila `tests/unit/architecture.test.ts`. Sin archivos barril. Carpetas de área en español y archivos de código en inglés. Las URL no cambian y las rutas siguen definidas en código.
+- **CSS por área** junto a su carpeta, con su escritorio dentro del mismo archivo, ordenado con `@layer`; `13-escritorio.css` queda para el marco común. Sin cambio visual.
+- **Textos fuera del código**, preparados para traducir (sustituye a la recomendación de dejarlos en los componentes): mensajes completos con parámetros, plurales con `Intl.PluralRules`, cifras y fechas con `Intl`. Se acepta **Paraglide JS** como dependencia si una prueba acotada (Favoritos y la ficha SSR, con un segundo idioma de prueba) cumple el presupuesto de JS; si no, catálogos TypeScript a mano con la misma forma. No hay idioma ni fecha prevista para la primera traducción.
+- **Consultas** en una fábrica de `queryOptions` por recurso en cada área, y **hooks con propósito** en las pantallas grandes, al tocar cada área.
+- **Orden:** carpetas, CSS, prueba de Paraglide y textos, consultas y hooks, catálogo de componentes (`/_componentes`, solo en desarrollo y pruebas).
+
+Motivo: el código de `client/` (69 archivos sueltos y 33 pantallas juntas) y `13-escritorio.css` (819 de 2 212 líneas) se ordenan por tipo o por tanda de revisión, no por lo que cambia junto, y los textos dentro de los componentes impiden traducir y cuestan de cambiar.
+
+## 2026-11-20 · Turnstile y la configuración de Twilio, con el rediseño del inicio de sesión (historia #73)
+
+De la remediación del acceso por código (`.scratch/seguridad-2026-11-17/06-auditoria-otp.md`) se hizo hoy el paso 1 en `bnbtico-pruebas` (60 s entre códigos al mismo número). Ana decidió dejar los pasos 2 (Turnstile de punta a punta: widget, sitekey y captcha exigido en Supabase Auth) y 3 (Twilio: Verify solo con WhatsApp, países permitidos, alerta de gasto) para el **rediseño del inicio de sesión**. Motivo: cambian cómo se pide el código y conviene hacerlos una sola vez, dentro de ese rediseño. Hoy no hay riesgo de gasto: las credenciales de Twilio en Supabase son marcadores y no se puede enviar ningún código real. **Condición:** los dos pasos van antes de poner credenciales reales de Twilio en cualquier entorno, y `3bstays-prod` nace con ellos.
+
+## 2026-11-20 · Los admins conservan su código fijo en pruebas hasta tener Twilio de pago (historia #72)
+
+La auditoría del acceso por código (`.scratch/seguridad-2026-11-17/06-auditoria-otp.md`) encontró en `bnbtico-pruebas` los teléfonos reales de los dos admins entre los números con código fijo (`123456`, válidos hasta el 2026-12-31): quien los conozca entra en esas cuentas a nivel aal1, sin los poderes de admin, que exigen TOTP. Ana decidió **mantenerlos en pruebas por ahora** (opción B). Motivo: quitarlos exige Twilio de pago con un servicio de Verify propio, que aún no existe; sin él los admins no podrían entrar. En producción (`3bstays-prod`) no habrá ningún número real con código fijo. Se revisa al pasar Twilio a pago (`docs/antes-de-produccion.md`, «Envío real de códigos», paso 4).
+
+## 2026-11-20 · Fotos sin aprobar en un bucket privado: un bucket por foto y sincronización desde el worker (historia #69)
+
+Al implementar el contrato de privacidad de fotos (entrada siguiente), D1 («tras copiar al público se borra del privado») y D2 («al parar una casa sus fotos salen del público») juntas borraban para siempre las fotos de una casa parada. Ana eligió:
+
+- **Cada foto vive en un solo bucket:** `listings` (público) si está aprobada y su casa se ve (las mismas condiciones que `listings_public`), `listings-privadas` si no. Mover es copiar y después borrar, en los dos sentidos. Motivo: cumple D1 (sin duplicar el GB gratuito) y D2 (nada público con la casa parada) sin perder fotos. La columna `bucket` de `listing_photos` y `listing_edit_photos` dice dónde está; la ficha solo enseña las que están en el público.
+- **La mueve el worker con un endpoint sin entrada** (`POST /api/fotos/sincronizar`), no `pg_net` desde las RPCs. Lo llaman la app (tras aprobar, parar, reanudar, bloquear, borrar o añadir el admin una foto a una casa publicada), el webhook de pago y el cron horario, que recoge lo demás (p. ej. una casa que `pg_cron` para al acabar la oferta, como mucho en una hora). Motivo: `pg_net` necesita la URL y el secreto en el Vault de cada entorno y no funciona en local ni en e2e. La base decide qué mover (`photo_sync_pending`, solo service role); llamarlo de más solo cuesta lecturas, y comparte el límite de las balizas con otra clave.
+- **Dueño y admin ven lo privado con URL firmada de 24 h** (el contrato decía 1 h), lo mismo que dura la caché persistida de Query: una entrada restaurada nunca trae una firma caducada. El service worker solo guarda `/object/public/`.
+- Una pestaña abierta antes del despliegue ya no puede subir fotos (el público no acepta escrituras de usuarios): falla con el aviso de siempre y al recargar funciona. Se acepta.
+
+## 2026-11-20 · Contrato de privacidad de coordenadas y fotos (historia #67) y fin de la enumeración del bucket de fotos
+
+La revisión de seguridad del 2026-11-17 (épica #66) encontró dos exposiciones, reproducidas en `apps/app/tests/db/privacidad-exposicion.test.ts`: el punto público de una casa se invierte hasta el punto exacto (a menos de 1 m) con solo el `CT-####`, porque `approx_point` saca el desplazamiento de `md5(public_id)`; y el bucket `listings` es público y se podía enumerar, así que cualquiera encontraba y descargaba las fotos de borradores y de ediciones pendientes. Ana aprobó el contrato de `.scratch/seguridad-2026-11-17/01-contrato-privacidad.md` con todas las recomendaciones:
+
+- **Coordenadas (#68):** punto público guardado (`public_lat`, `public_lng`) con un desplazamiento aleatorio de 150–499 m, recalculado solo cuando cambia la ubicación; mismas columnas para el navegador. Los puntos publicados hasta hoy se dan por quemados: la migración da a todas las casas un punto nuevo y purga las fichas.
+- **Fotos (#69):** dos buckets. Se sube a uno privado; al aprobar, el worker copia al público. Dueño y admin ven lo pendiente con URL firmada, sin guardarla en cachés. **D1:** tras copiar se borra del privado. **D2:** al parar o eliminar una casa sus fotos salen del público, y vuelven al reactivarla.
+- **D3:** el filtro «a 5 km de la zona» sigue con el punto exacto. Motivo: solo dice sí o no frente a centros de zona fijos, y cambiarlo movería casas del borde.
+- **D4, aplicada ya:** migración `20261120225022_fotos_sin_enumerar`. Quita la lectura pública de `storage.objects` y deja la del dueño y la del admin con aal2 (borrar exige también leer). Se acaba la enumeración. La descarga por URL sigue abierta hasta #69, porque Storage sirve un bucket público sin mirar políticas.
+- **D5:** `3bstays-prod` nace con el contrato aplicado; el traslado de objetos existentes solo corre en `bnbtico-pruebas`.
+
+## 2026-11-20 · Límite de frecuencia de las balizas: vinculación de Workers, 120 por minuto por IP, descartar si falla (historia #71)
+
+La revisión de seguridad del 2026-11-17 (épica #66) vio que `/vitals`, `/errors` y `/events` aceptan peticiones anónimas sin límite y que `Origin` no autentica a un programa: cualquiera puede llenar las tablas de telemetría y gastar el plan gratuito de la base. Ana eligió:
+
+- **Mecanismo: la vinculación `ratelimits` de Workers** (`BEACON_LIMITER` en `wrangler.jsonc`), no una regla WAF ni un Durable Object. Motivo: gratis, versionada en el repositorio y aplicada en todos los dominios del worker, también workers.dev (una regla WAF solo cubre el dominio propio y se configura a mano). Se acepta que cuenta **por ubicación de Cloudflare**, no de forma global; un Durable Object sería exacto pero añade infraestructura y un viaje por baliza.
+- **Umbral: 120 balizas por minuto por IP, las tres rutas juntas.** Una visita manda unas 3 métricas y algunos eventos; deja unas 20 personas activas detrás de una misma red compartida. Por encima, 429 sin escribir. Provisional: se revisa con tráfico real (`docs/antes-de-produccion.md`). En local (`pnpm dev` y e2e, todo desde 127.0.0.1) el tope es 100 000 por minuto, para que la suite no reciba 429.
+- **Si el limitador falla o falta, se descarta** (204 sin escribir, registrado una vez). Motivo: perder telemetría un rato cuesta menos que escrituras sin límite.
+
+Además, la lectura del cuerpo se corta al pasar 8192 bytes aunque falte o mienta `Content-Length` (antes se leía entero). Detalle en `docs/telemetria.md`.
+
+## 2026-11-20 · Una sola cifra de contacto en las estadísticas de la casa: «Consultas»
+
+Una captura de Ana mostraba en el detalle de una casa 22 visitas, 16 clics en WhatsApp y 1 consulta. El diagnóstico (`.scratch/unificar-estadisticas-contacto/diagnostico.md`) mostró que «clics/toques en WhatsApp» (`whatsapp_tap`) no mide un contacto: en el móvil se manda al **abrir la hoja** de contacto (también sin sesión y aunque se cierre sin enviar) y en la ficha de escritorio en **cada envío** del formulario, antes de validar; sin deduplicar ni límite. Solo la consulta registrada por `create_inquiry` acredita que el cliente verificó su WhatsApp y se le entregó el número. Ana decidió:
+
+- **Una sola métrica de contacto, «Consultas»:** filas de `inquiries` con `created_at` en los últimos 30 días, con la deduplicación de 7 días por cliente y casa que ya hace `create_inquiry` (volver a escribir antes de 7 días renueva la misma consulta; después, cuenta otra). Se mantiene «Visitas». Nada de sumar toques y consultas. Motivo: es la única cifra que significa «alguien quiso escribirle», no se puede inflar con balizas y ya está deduplicada.
+- **Las consultas creadas por 3bstays (`source = 'support'`) también cuentan,** como hasta ahora. Motivo: son contactos reales con el anfitrión.
+- **`whatsapp_tap` se sigue emitiendo, solo como telemetría interna del embudo** (`docs/telemetria.md`): en el móvil, «hoja abierta»; en la ficha de escritorio, «envío del formulario». Motivo: sirve para ver dónde se pierden los clientes entre abrir la hoja y registrar la consulta, pero no es una cifra para el propietario.
+- **Sin transición:** la columna `whatsapp_taps` sale ya de `owner_activity` (migración `20261120174045_estadisticas_sin_toques`); los clientes anteriores verán 0 hasta actualizarse, y se acepta. `owner_listing_stats` ya daba solo visitas y consultas. La tarjeta «Últimos 30 días» pasa a dos cifras en móvil y escritorio.
+
+## 2026-11-20 · Editar una casa en ventanas de escritorio y editor de fotos amplio (historia 06)
+
+Ana aprobó la propuesta de la historia 06 de la revisión de la app del 2026-11-17 (`.scratch/revision-app-2026-11-17/06/`: `propuesta.md`, muestras y comparativas) con todas las recomendaciones:
+
+- **Cada dato de una casa publicada se edita en una ventana sobre el detalle** en escritorio, en la misma dirección `/propietario/casas/<id>/editar/<dato>`: normal de 520 px, y ancha de 960 px la Ubicación (el mapa necesita anchura; no se cierra al pulsar fuera). **La Descripción va en la ventana normal**, con un área de 280 px que crece con el texto. Sustituye al editor que se desplegaba dentro de la fila y al panel derecho. El teléfono y el admin no cambian.
+- **Atrás del navegador cierra la ventana de un dato** (vuelve al detalle) y, si hay cambios, pregunta antes «¿Descartar los cambios?». Es una excepción a «Atrás no cierra las ventanas de escritorio» (2026-11-19): esta ventana tiene su propia dirección, así que Atrás deshace la dirección. Fotos también se cierra con Atrás, sin preguntar.
+- **Editor de fotos con visor:** casi a pantalla completa, la foto elegida entera a la izquierda (sin recorte, con su proporción, al menos al tamaño de la ficha, variante de 1600) con una **franja discontinua «Lo que se ve en la ficha»**, porque la ficha recorta cada foto a 832 × 480; a la derecha, la columna de miniaturas enteras. Motivo: con la rejilla recortada no se podía juzgar cómo se verá cada foto, sobre todo las verticales.
+- **Quitar una foto aprobada pide confirmación** («¿Quitar esta foto?» / «Deja de verse en su ficha ahora. Si la vuelve a subir, la revisamos otra vez.»): se guarda al momento, no se deshace y volver a subirla pasa por revisión. Las fotos nuevas en revisión se quitan sin preguntar, como hasta ahora. Solo en el editor de escritorio; en el teléfono la rejilla sigue igual.
+- **Con ratón, una foto se arrastra sin mantenerla pulsada**, en Editar fotos y en el paso de fotos del asistente de publicar, para que «Arrastre una foto…» sea cierto en escritorio. En el teléfono sigue el toque largo.
+
+## 2026-11-20 · Etiquetas, error de carga y margen del JS inicial (historia 07, paso 5)
+
+Ana revisó el paso 5 de la historia 07 (estructura y contenido comunes) y decidió:
+
+- **Un solo texto por estado, también en «Casas» del admin:** «Borrador» en vez de «En edición» y «Pendiente de pago» en vez de «Por pagar», con el tono del propietario (el borrador en arena, también en una fila). `domain/status-label.ts` queda con una sola tabla, sin contexto de admin. El chip de filtro «Por pagar» de «Casas» no es una etiqueta de estado y no cambia.
+- **Se mantienen la versión larga y la corta** donde el sitio lo pide: «Pausada por 3bstays» / «Bloqueada por 3bstays» sobre la foto frente a «Pausada» / «Bloqueada» en las filas, y «Cambios en revisión» en la tarjeta frente a «En revisión» en la fila de cada dato.
+- **Error de carga rojo con «Reintentar» en toda la app:** donde falla una consulta y reintentar tiene sentido, `LoadError` (aviso rojo, `role="alert"` y «Reintentar», que vuelve a pedir la consulta). Excepción: «Ver más casas», cuyo propio botón ya reintenta. Motivo: hoy el mismo fallo salía con dos aspectos y dos semánticas.
+- **1 KB de margen en el JS privado inicial, recortando y no subiendo el límite** (161 KB): lo que no hace falta en la primera pantalla del teléfono va en trozos aparte. Motivo: el paso dejaba el inicial a 1 byte del límite, y cualquier cambio lo habría roto.
+
+## 2026-11-19 · Componentes comunes y reglas visuales de la historia 07
+
+Ana aprobó el inventario y la propuesta de componentes de la historia 07 de la revisión de la app del 2026-11-17 (`.scratch/revision-app-2026-11-17/07/`: `propuesta.md` y muestras con capturas), y eligió entre opciones con capturas:
+
+- **Foco:** un solo anillo de teclado en toda la app, verde `--primary` (7,3:1 sobre la crema). El ocre `--sun` daba 1,8:1 y no llegaba al 3:1 de WCAG. Ana lo confirmó tras ver las capturas de antes y después, y tras probar a quedarse con el ocre.
+- **Destructivo:** un solo nivel, terracota (`--brand` tonal con texto `--brand-ink`), igual para propietario y admin. Se retira el rojo lleno de «Eliminar casa» del admin.
+- **Secundario** («Cancelar», «Ahora no»): contorno fino verde y fondo transparente en móvil y escritorio, con la misma altura que el primario a su lado. Extiende al móvil el secundario de escritorio del 2026-11-13. «Cancelar» deja de ser terracota en las ventanas de escritorio.
+- **WhatsApp verde lleno** solo para hablar con el anfitrión: «Contactar por WhatsApp» y responder desde Actividad. Ayuda y los avisos del admin pasan a secundario con el icono verde.
+- **Etiquetas de estado redondas** (999 px), como están hoy. Tras ver las dos opciones, Ana las prefiere así: sustituye, para las etiquetas, a los 6 px de la decisión del 2026-10-29.
+- **Chip elegido:** verde al 26 % (`--chosen`), como ya pinta el CSS. Se corrige el token, que seguía en salvia.
+- **Radio de controles** (botones, campos, chips, segmentos): 8 px. Los «16 px» de los campos son el tamaño mínimo de letra (por debajo, el iPhone amplía la página).
+- **Dos opciones** («No/Sí», «Privado/Compartido»): segmento.
+- **Atrás:** en el móvil cierra la hoja abierta; en escritorio vuelve a la página anterior y las ventanas se cierran con Escape, la X o «Cancelar».
+- **Cambios sin guardar:** al cerrar una hoja o ventana con algo cambiado (Escape, tocar fuera, Atrás o la X), se pregunta «¿Descartar los cambios?». Sin cambios, se cierra directamente. Sustituye, para los editores, a «Volver sin guardar no guarda nada».
+
+Aclaraciones de Ana al ver las capturas de la migración (mismo día):
+
+- **«Parar suscripción» en escritorio** conserva su énfasis: «Mantener suscripción» es el botón principal y «Parar» un texto terracota, para no empujar a parar (variante `keep` de `ConfirmSheet`). En el móvil sigue como los demás destructivos.
+- **«Cancelar» del pie** cierra sin preguntar aunque haya cambios: ya es decir que no se quiere guardar. Preguntan Escape, tocar fuera, Atrás y la ✕.
+- **Pantallas completas** (Descripción, Vista previa del asistente): Atrás las cierra también en escritorio, porque se sienten como una página. La regla de Atrás solo en el móvil es para hojas y ventanas.
+- **Tocar fuera** cierra las ventanas normales sin datos a medio escribir (Consultas, Filtros); no cierra las anchas (Fotos, «Calendarios de Airbnb») ni Ingresar.
+- **Filtros de escritorio** usa el ancho de la ventana normal (520 px; antes 640).
+- **Contadores −/+** comunes: cuadrados verdes tonales de 44 px con el desactivado gris, en publicar, editar, Filtros, Buscar, contacto y Explorar de escritorio. Sustituye al signo sin fondo de la decisión del 2026-10-29.
+- **Segmentos** (₡ | $, Disponible | Ocupado, No | Sí) con 44 px de alto en todas partes, también en la barra de escritorio.
+- **Precio en Filtros** con el símbolo delante del campo, como en publicar, y los dos campos en rojo ante un rango inválido.
+- **Buscadores** con un solo aspecto: fondo blanco y lupa gris, también «¿Dónde?».
+- **Errores** debajo del campo que falla, enlazados para los lectores de pantalla; lo que no es de un campo (ubicación, fotos, red) sigue en el aviso de arriba.
+- **Tamaño:** los campos comunes van en su trozo diferido (presupuesto «Campos comunes», 2,1 KB); el contador y los chips sí cuentan en el JS inicial (0,66 KB).
+
+Motivo: el inventario encontró el mismo papel con aspectos distintos («Cancelar» con 4 alturas, siete tratamientos de desactivado, destructivo en dos colores, foco casi invisible). Se migra por pasos a componentes tipados (`Button`, `Sheet`/`Dialog`, `Field`, `StatusTag`…) para que cada pantalla nueva herede estas reglas.
+
+## 2026-11-19 · Con una sola casa, «Mi casa» abre su gestión
+
+Ana (historia 01 de la revisión de la app del 2026-11-17): con una sola casa, la lista de un elemento era un paso de más. La pestaña «Mi casa» (`/propietario/casas`) pinta ahora la gestión de esa casa en su sitio, la misma de `/propietario/casas/$id`, con la barra de abajo, el nombre de la casa como título y el «+» de «Nueva casa» a su derecha; sin flecha, porque no hay lista a la que volver; el aviso del pago que salía sobre la lista (90/30/7 días) sigue arriba. Con dos o más casas (borradores incluidos, como la etiqueta) sigue la lista. Se descartó redirigir al detalle de flujo: quitaba la barra de abajo y su flecha volvía a la pestaña, que redirigía otra vez (bucle con Atrás). También se descartó mover «Nueva casa» a Cuenta. Una casa rechazada sigue sin contar.
+
+## 2026-11-17 · La puerta de tamaño deja de contar la caché de las casas como JS inicial
+
+El JS inicial privado medía 160,79 kB de 161 kB. Al comparar lo que cuenta la puerta con lo que carga de verdad el arranque del shell (las importaciones estáticas de `index` y `start-shell`, 155,95 kB), la puerta contaba como iniciales trozos que solo se piden al abrir otras pantallas, porque no estaban en su lista de diferidos. El mayor, `listing-cache-*` (2,13 kB: cambiar y refrescar casas en la caché tras escribir), lo piden solo las pantallas del propietario, el admin y publicar: sale de la cuenta del inicial con su propia entrada (2,5 kB), y una prueba de arquitectura falla si el arranque llegara a importarlo de forma estática. El inicial queda en 158,68 kB, con 2,3 kB de margen, sin cambiar el límite ni lo que se descarga. Quedan anotados, sin tocar: otros trozos pequeños diferidos que la puerta también cuenta (`phone-draft`, `ical`, `private-sheet`… unos 3,8 kB) y el calendario de rango (`range-calendar-*`, `range-*`, 1,1 kB), que la puerta excluye pero el arranque sí carga porque `explorar.tsx` lo importa para el panel «¿Cuándo?» de escritorio, solo usado con la búsqueda por fechas.
+
+## 2026-11-17 · Sin copia diaria mientras solo haya datos de prueba
+
+Ana: el workflow «copia» se queda como está, sin secretos y en verde con el aviso «Copia omitida», porque `bnbtico-pruebas` solo tiene datos de prueba. Se descartó, por ahora, hacerlo fallar en rojo cuando falte un secreto: mandaría un correo de fallo cada noche por algo que no se necesita. Activarla (secretos, primera copia a mano y el rojo ante un secreto que falte) queda en `docs/antes-de-produccion.md`. Coste previsto con el plan gratuito de R2: $0.
+
+## 2026-11-17 · La hoja de contacto: fechas o número de noches
+
+Ana, tras probar las feature flags en pruebas: la hoja solo dejaba elegir fechas, y las noches de Explorar llegaban al mensaje sin poder cambiarlas. Entre dos opciones con capturas (`.scratch/feature-flags/diseno/contacto-noches/`), una línea de noches bajo las fechas o un selector, eligió el selector **«Fechas | Número de noches»** arriba de la hoja: una cosa u otra. Con «Número de noches», el contador y los atajos de Explorar sustituyen a Llegada y Salida y el mensaje dice «¿Está disponible para 7 noches y 2 personas?»; pasar a noches quita las fechas, también las de la ficha (son las mismas de la pestaña), y pasar a fechas quita las noches. La hoja abre en noches si llegan noches de la búsqueda y ninguna fecha. Las noches se guardan con el borrador, así que sobreviven a Ingresar. La consulta registrada no tiene columna de noches: van solo en el mensaje. El selector sale con la flag del número de noches encendida.
+
+## 2026-11-17 · Sin precios por fecha, el precio base va en la leyenda del calendario
+
+Ana, tras probar las feature flags en pruebas. Con `datePrices` apagada, las casillas del calendario repetían el mismo precio en cada noche: ahora llevan solo el número del día (también en su nombre accesible) y el precio por noche de la casa va una vez, en la leyenda («Disponible · Ocupado · ₡45 000 / noche», en la moneda elegida). En la ficha la leyenda queda debajo de la rejilla y en el calendario del anfitrión, arriba, donde ya estaban. Se eligió la leyenda frente a una línea propia bajo «Disponibilidad» o junto al título del mes, que en 320 px choca con las flechas. Con la flag encendida, las casillas vuelven a llevar cada precio y la leyenda no lo repite. Las casas solo mensuales siguen sin cifra.
+
+En el mismo lote, los atajos de «¿Cuántas noches?» pasan a la rejilla de dos columnas de «Qué necesitan», con el check en un hueco fijo: antes el «✓» se añadía delante y los atajos cambiaban de sitio al marcarlos.
+
+## 2026-11-17 · El contador de noches, en un trozo diferido
+
+El primer despliegue de las feature flags (#75) se paró en la puerta de tamaño: el JS inicial privado midió 161,13 kB en CI con un límite de 161 kB (en local, 160,96 kB). El contador de «¿Cuántas noches?» del panel de escritorio pasa a cargarse en diferido, como el selector de zona, en el trozo `nights-picker-*`, que comparte con la búsqueda del teléfono y tiene su propia entrada en `.size-limit.json` (1 kB; mide 0,67 kB). El JS inicial baja unos 0,24 kB. El presupuesto de 161 kB no cambia.
+
+## 2026-11-17 · Verificación de las feature flags
+
+Historia #64. La matriz de configuraciones (inicial, fechas, las dos búsquedas, ninguna, precios, habitaciones e iCal) queda en `docs/pruebas-manuales.md`, sección 5b, para recorrerla en pruebas.3bstays.com con las variables de GitHub y «Re-run». Lo verificado en local, con su entorno, está en `.scratch/feature-flags/verificacion.md`: A a E correctos; F (iCal) queda pendiente de #63, de prioridad baja. Se añade `explorar-sin-estancia.spec.ts` para el modo sin estancia, que solo corre con un build en ese modo (CI no lo tiene).
+
+## 2026-11-17 · La búsqueda por fechas se prueba con su propio build
+
+Historia #60. El modo fechas de Explorar es el comportamiento de siempre (llegada incluida, salida no, y fuera las casas con una noche ocupada) y no cambia de código; con las flags iniciales no se usa, así que sus pruebas de Playwright se saltaban. Para no perder esa cobertura, el job `integration` termina con un paso que vuelve a compilar con `FLAG_EXPLORAR_FECHAS=true` y pasa los cinco archivos que las tienen (`buscar`, `contacto`, `explorar-mapa`, `explorar` y `ficha-calendario`).
+- **Coste:** unos 2 minutos más por despliegue, y un segundo build en ese job (antes, uno solo por los minutos de Actions del 2026-11-16). Va después del tamaño y de Lighthouse, que miden el build de las flags iniciales.
+- **Sin cambio en la base:** `search_listings` sigue aceptando fechas. Con la flag apagada el navegador nunca las manda (`parseFilters` y `normalizeSearch` las descartan), y no es una escritura que haya que proteger.
+- **Sin estancia (fechas y noches apagadas):** ni «¿Cuándo?» ni «¿Cuántas noches?», tarjetas con precio por noche. No tiene build de pruebas propio: lo cubren las pruebas unitarias del modo y la guía manual.
+
+## 2026-11-17 · Precios por fecha detrás de su feature flag
+
+Historia #61, con las reglas aprobadas por Ana (tarifas guardadas ocultas y conservadas, sin aviso al anfitrión).
+- **Base:** con `date_prices` apagada, `effective_calendar_days` no devuelve el precio especial, así que la ficha, su SSR, la hoja de contacto, el calendario del anfitrión y el del admin ven el precio por noche. `search_stay_total` suma solo el precio por noche, y `listing_days_update`, el único camino que escribe un precio, lo rechaza con «Los precios por fecha no están disponibles por ahora.». Bloquear y desbloquear noches no cambia y conserva el precio guardado. Al encender la flag, todo vuelve tal cual (migraciones `20261117180000_precios_fecha_flag` y su arreglo de texto `20261117181000`).
+- **Pantalla:** el panel del calendario del anfitrión deja solo «Disponible / Ocupado», sin el campo de precio ni «Usar el precio base».
+- **Pruebas:** el harness de base enciende también `date_prices`, y `precios-fecha-flag.test.ts` prueba la flag apagada. En Playwright, las pruebas de precios del calendario y el recorrido de la fase 4 (que pone una ★) se saltan con el build sin precios por fecha (`onlyDatePrices`).
+
+## 2026-11-17 · Habitaciones fuera, detrás de su feature flag
+
+Historia #62, con las reglas aprobadas por Ana en «Feature flags: qué pasa con los datos al apagar cada una».
+- **Base:** con `rooms` apagada, los triggers `listings_rooms_flag` y `listing_edits_rooms_flag` rechazan, por cualquier camino, crear una Habitación, cambiar una casa a Habitación, enviar una a revisión o proponer el cambio en una casa publicada: «Por ahora 3bstays publica solo alojamientos completos.». Un borrador que ya era Habitación se conserva, pero no se envía.
+- **Borrado:** la migración `20261117170000_habitaciones_flag` elimina todas las Habitaciones, en cualquier estado, con el borrado lógico (`deleted_at`) de «Eliminar casa» y del admin, que las saca de toda la app y se puede deshacer por SQL. Es la opción menos destructiva que cumple «borrarlas del todo». También quita sus avisos en cola, purga sus fichas y descarta las propuestas de pasar a Habitación.
+- **Pantallas:** Publicar no pregunta el tipo (toda casa nueva es Alojamiento completo) y Editar no tiene fila «Tipo». En Filtros desaparece «Tipo de alojamiento», `?tipo=` se ignora y «Dormitorios» sale siempre: antes solo con «Completo» elegido. Los datos de prueba (`pnpm datos:prueba`) cambian «Habitación en Bribrí» por «Cabina en Bribrí», un alojamiento completo.
+- **Pruebas:** el harness de base enciende `rooms` (las pruebas de habitaciones existentes cubren la flag encendida) y `habitaciones-flag.test.ts` prueba la flag apagada. Por eso, tras `pnpm test:db`, la base local queda con `rooms` encendida hasta el siguiente despliegue o `set_feature_flags`. En Playwright, como con las fechas: las pruebas que tratan solo de habitaciones se saltan con el build sin ellas (`onlyRooms`), y los recorridos de Publicar, Filtros y Editar saltan solo el paso del tipo.
+
+## 2026-11-17 · Flujos de Playwright según el modo de Explorar
+
+Historia `flags-noches`. Los flujos de Playwright prueban el build con las flags que se despliegan: hoy, fechas apagadas y noches encendidas. Ana aprueba que las pruebas de la búsqueda por fechas se salten cuando el build no está en modo fechas (`tests/e2e/helpers/flags.ts`, `onlySearchMode`) y que se añadan las del modo noches (`explorar-noches.spec.ts`).
+- **Hecho en #60:** un segundo build de las pruebas con esa flag encendida recupera la cobertura de la búsqueda por fechas.
+- **Descartado:** encender las fechas en el build de las pruebas, que habría dejado sin probar el modo noches que se despliega.
+
+## 2026-11-17 · Diseño del número de noches y de los estados de las flags
+
+Historia #59. Ana aprueba la v1 de `.scratch/feature-flags/diseno/` (maquetas con el CSS de la app y capturas en móvil y laptop):
+- **Selector:** «¿Cuándo?» pasa a «¿Cuántas noches?» cuando manda el modo noches: el contador de «¿Quiénes?», de 1 a 90, y los atajos «Fin de semana» (2), «1 semana» (7), «2 semanas» (14) y «1 mes» (30). En laptop, el campo «Noches» abre un panel con lo mismo, «Quitar noches» y «Aplicar noches».
+- **Resultados:** la píldora y la línea de resultados dicen las noches; tarjetas y mapa, «≈ ₡180 000 por 4 noches», con la nota «Precios orientativos con el precio por noche. El anfitrión le confirma por WhatsApp si está libre.».
+- **Conservar:** las noches van en la URL (`?noches=4`); recargar, volver desde la ficha o compartir el enlace las conserva. Un valor fuera de 1–90 se ignora sin aviso.
+- **WhatsApp:** sin fechas elegidas en la ficha, el mensaje dice «para 4 noches» y las personas; si elige fechas, mandan las fechas.
+- **Precios por fecha apagada:** sin aviso al anfitrión; sus precios especiales se ocultan y reaparecen al encender la flag.
+- **Estados de #60–#62:** quitan o recuperan elementos existentes, sin maqueta nueva (lista en el README del diseño).
+
+## 2026-11-17 · Cómo se configuran las feature flags
+
+Historia #58. Las cinco flags se fijan por entorno con variables de GitHub (`FLAG_*_PRUEBAS`, `FLAG_*_PRODUCCION`: «true», «false» o vacía = valor inicial) y cambian al desplegar («Re-run» del trabajo `deploy`), como los límites de Airbnb.
+- **Navegador y worker:** el build las incrusta (`__FLAGS__`); salen del mismo build, así que la ficha se renderiza y se hidrata con las mismas.
+- **Base:** el despliegue las escribe en `feature_flags` (una fila, solo `service_role`); las RPCs las leen por dentro con `public.feature_flags()`. Así ninguna escritura depende de un valor que envíe el navegador.
+- **Caché:** las flags entran en el identificador del build, de modo que un «Re-run» del mismo commit con otra flag también descarta la caché persistida y el precache.
+- **Descartado:** leerlas de la base en tiempo de ejecución desde el navegador (una petición más en cada arranque y riesgo de que el SSR y la hidratación vean valores distintos).
+- Contrato y consumidores: `docs/feature-flags.md`.
+
+## 2026-11-17 · Feature flags: qué pasa con los datos al apagar cada una
+
+Épica #57 (flags por entorno, con configuración y despliegue). Se aprueban las reglas pendientes de #59 y el comportamiento de iCal que necesita #63, preguntadas una a una en la sesión de Product Owner:
+- **Precios por fecha apagada:** las tarifas especiales ya guardadas se conservan en la base, ocultas: ni se muestran ni se suman a los totales, que usan solo el precio por noche. Al encender, reaparecen tal cual. La importación de Airbnb no trae precios, solo disponibilidad, así que no le afecta.
+- **Precio mensual:** ninguna flag lo toca. Se sigue preguntando al publicar y se ve en la ficha. Con «número de noches» de 30 o más, el total orientativo es mes × noches / 30, igual que con fechas.
+- **Número de noches:** el selector de Explorar va de 1 a 90 noches. No hay mínimos por casa en este lote: las columnas antiguas `min_nights`/`min_months` siguen sin usarse. El filtro de precio mínimo/máximo sigue comparando el precio por noche, aunque las tarjetas enseñen el total.
+- **Habitaciones apagada:** se lanza sin habitaciones y se añadirán si resultan útiles. Publicar una habitación se impide también en la base, no solo en la pantalla. Se borran todas las casas de tipo Habitación, en cualquier estado (publicadas, borradores, en revisión o con cambios pedidos), también en `bnbtico-pruebas`, con una migración y copia previa. Los datos de prueba (`pnpm datos:prueba`) tendrán un set sin habitaciones para cuando la flag esté apagada.
+- **iCal apagada:** la conexión de Airbnb se conserva, pero las noches importadas dejan de bloquear mientras esté apagada, y se paran las lecturas. También se quita la exportación del calendario (`/ical/*`). Al encender, las noches vuelven a bloquear, se reanuda la lectura con el mismo enlace y vuelve la exportación. Riesgo aceptado: mientras está apagada, una noche reservada en Airbnb puede salir libre en 3bstays.
+- **#59 se parte en dos:** #59 queda como tarea de diseño (todas las pantallas y reglas) y una historia nueva implementa el selector de noches. Así #60–#62 se desbloquean al aprobarse el diseño, sin esperar a esa implementación.
+- **Prioridad:** la flag de iCal (#63) es deseable, no necesaria para el lanzamiento: queda con prioridad baja. Mientras no se construya, iCal sigue siempre encendido, que es su valor inicial.
+
+## 2026-11-17 · El calendario se lee entero, en una sola respuesta
+
+Issue #13 (épica DBA #9). Las tres lecturas del calendario (`public_listing_days` para la ficha, su SSR y la hoja de contacto; `owner_calendar_days` para el anfitrión; `admin_calendar_days` para el admin) devolvían una fila por día, y PostgREST corta en «Max rows» = 200. La ventana admite 366 días excepcionales, así que una noche ocupada o un precio especial después de la fila 200 llegaban como libres o al precio base.
+- **Cómo:** cada RPC devuelve ahora un único `jsonb` con todos los días en orden (migración `20261117150000_calendario_completo`). Una respuesta, completa o fallida: no hay páginas que puedan faltar ni noches sin leer que pasen por libres. El cuerpo HTTP tiene la misma forma que antes, así que la app desplegada sigue funcionando mientras se despliega. El adaptador valida la lista (`readPublicDays`; `readCalendarDays` para anfitrión y admin) y trata cualquier otra cosa como error.
+- **Descartado:** subir «Max rows» para todo (lo pide el issue) y paginar dentro del adaptador (varias peticiones por calendario y respuestas parciales que gestionar, cuando el tamaño ya está acotado a 366 días).
+- **No cambia:** la ventana (hoy … hoy + 365), los permisos de las tres funciones, la búsqueda y las comprobaciones de las RPCs de escritura (se calculan en SQL y nunca pasaron por PostgREST).
+
+## 2026-11-17 · «Ver más casas» en Explorar
+
+Daniel decide paginar Explorar ahora, sin maqueta nueva: con el límite de 60 en la base (entrada de abajo), una búsqueda con más casas nunca enseñaba las demás.
+- **Pantalla:** tras la última tarjeta, el botón «Ver más casas» (contorno, a todo el ancho) trae las 60 siguientes; mientras llegan dice «Cargando casas…» desactivado y, si fallan, avisa encima «No pudimos cargar más casas. Revise su conexión e inténtelo de nuevo.» y el mismo botón reintenta. Botón y no carga al llegar al final: el cliente decide y no se gastan datos que nadie pidió. Ana revisa el aspecto con capturas.
+- **Mapa:** enseña todas las casas cargadas, como la lista.
+- **Contador:** mientras quedan páginas, «Más de 60 casas» (y en Filtros «Ver más de 60 casas»); contar todas obligaría a la búsqueda a recorrerlas, que es lo que el límite evita.
+- **Cómo:** `search_listings` recibe un cursor opcional (`p_after_caribe`, `p_after_created`, `p_after_id`: la clave de orden de la última casa devuelta) y devuelve `has_more` (elige 61, devuelve 60). Cursor y no `offset`: no recorre las páginas anteriores ni repite o salta casas si entra una nueva entre página y página. El total orientativo se sigue calculando solo para las devueltas. Migración `20261117140000_pagina_siguiente_busqueda`; `searchPublic(filtros, after)` devuelve `{ listings, next }` en el fake y en PostgREST, con la suite de contrato.
+- **Fuera de alcance:** sin evento de telemetría propio para el botón (pediría ampliar `events` en la base).
+- **Presupuesto de JS:** el JS inicial privado pasa de 160 KB a 161 KB (con el cambio, 160,02 KB): la consulta por páginas trae el observador de consultas infinitas de TanStack, unos 670 B. Lo aprueba Daniel; sustituye en este punto a «No cambia el JS inicial privado de 160 kB» de la entrada de margen de hoy. Los trozos diferidos se quedan con ese margen (pestañas, 27,95 kB).
+
+## 2026-11-17 · La búsqueda limita siempre en la base
+
+Issue #10 (épica DBA #9): `search_listings` ya no confía en que el llamador pase el límite. Antes, con `p_limit` omitido o nulo, una llamada directa a la RPC recorría todas las casas elegibles y calculaba sus totales; el máximo de filas de PostgREST no evitaba ese trabajo.
+- **Regla:** omitido o nulo, 60; más de 60, 60; cero o negativo, error `22023` «Revise el límite.». La app ya pedía 60, así que Explorar no cambia.
+- **Orden del trabajo:** filtros, orden y límite, y solo después el total orientativo de las casas devueltas (migración `20261117130000_limite_busqueda`; lo comprueba `tests/db/limite-busqueda.test.ts` contando las llamadas a `search_stay_total`). Permisos y columnas, iguales.
+## 2026-11-17 · Margen en los presupuestos de los trozos diferidos
+
+El despliegue del PR #54 falló en la puerta de tamaño: el trozo de Airbnb pesaba 9,97 kB con un límite de 9,5 kB, por el código del límite manual. Ana aprueba subirlo y, de paso, dar margen al resto para que un cambio pequeño no vuelva a parar el despliegue:
+- **Regla:** cada trozo diferido o compartido tiene ahora al menos un 10 % de margen sobre su tamaño del 2026-11-17, redondeado a 0,05 kB. Ninguno baja.
+- **Los que suben:** Airbnb, de 9,5 a 11 kB; Leaflet, de 44 a 47 kB; hoja de contacto, de 7,7 a 8,4 kB; pestañas, de 25,8 a 27,95 kB; ficha editable, de 5,1 a 5,6 kB; rejilla de fotos, de 4,75 a 5 kB; admin, de 14 a 15,1 kB; «Marcar una reserva», de 1,65 a 1,8 kB; Promoción y suscripción, de 7 a 7,6 kB; «Eliminar casa», de 1,6 a 1,7 kB.
+- **No cambia el JS inicial privado de 160 kB**, que es un presupuesto de producto (CLAUDE.md). Hoy mide 159,33 kB: queda menos de 1 kB de margen y conviene vigilarlo.
+
+## 2026-11-17 · Límites manuales de Airbnb ajustables desde GitHub
+
+A petición de Ana, la espera de «Actualizar ahora» y el tope de lecturas manuales al día dejan de ser fijos.
+- **Variables:** se fijan con variables de GitHub por entorno, como el intervalo. `AIRBNB_MANUAL_WAIT_MINUTES_PRUEBAS` / `_PRODUCCION` van de 1 a 60 minutos; vacías, 15. `AIRBNB_MANUAL_PER_DAY_PRUEBAS` / `_PRODUCCION` van de 1 a 50; vacías, 10. Los mismos rangos en los dos entornos.
+- **Cómo llegan a la base:** el límite lo aplica la base, así que el despliegue valida las variables y las escribe en `airbnb_settings` con la clave de servicio, antes de publicar y con la misma comprobación de vigencia. Un valor fuera de rango hace fallar el despliegue con un mensaje que nombra la variable.
+- **Cambiarlas:** pide «Re-run» del trabajo `deploy`, como el intervalo.
+- **Producción:** solo las valida hasta tener base propia (`3bstays-prod`), porque desde `main` no se suben secretos. Al preparar el lanzamiento hay que dar ese paso con su propia base (`docs/antes-de-produccion.md`).
+
+## 2026-11-17 · Límite de las lecturas manuales de Airbnb
+
+Ana aprueba limitar las lecturas de Airbnb que pide el anfitrión, para evitar abusos y que Airbnb nos bloquee:
+- **Espera:** «Actualizar ahora» espera 15 minutos desde la última lectura de la casa, también si la lectura fue automática.
+- **Tope:** cada casa tiene como mucho 10 lecturas manuales al día de Costa Rica. Conectar o cambiar el enlace no espera, pero cuenta en ese tope.
+- **Dónde se aplica:** en la base, bajo el bloqueo de la casa, para que no se salte llamando directamente a la API. El admin no lee calendarios ajenos, así que la regla «los mismos límites para el admin» se cumple sola.
+- **En pantalla:** el botón queda desactivado con «Podrá actualizar de nuevo a las HH:MM.» o «Hoy ya actualizó 10 veces. Podrá actualizar de nuevo mañana.», sin maqueta nueva. «Marcar una reserva» no lee durante la espera y usa la última lectura.
+- **Fuera de alcance:** no hay tope global por hora para todas las casas; se deja para después del lanzamiento.
+
+## 2026-11-17 · Intervalo de Airbnb desde GitHub
+
+Ana aprueba que el ritmo de la lectura automática de Airbnb se fije con una variable de GitHub por entorno, para probar en pruebas con 5 minutos y pasar después a 3 o 6 horas:
+
+- `AIRBNB_SYNC_MINUTES_PRUEBAS` y `AIRBNB_SYNC_MINUTES_PRODUCCION`, en minutos de una lista cerrada (5, 10, 15, 30, 60, 120, 180, 240, 360, 720, 1440). Vacías: 180, como hasta ahora. El despliegue las traduce al cron del Worker.
+- Rango por entorno: pruebas de 5 a 1440 minutos; producción de 60 a 1440. Un valor fuera de la lista o del rango hace fallar el despliegue con un mensaje, en vez de corregirlo sin avisar.
+- La base deja de exigir «cada 3 horas en el minuto 17». Acepta cualquier ciclo en minuto exacto (múltiplo de 5, o el 17) y nunca lee una casa dos veces en menos de 5 minutos.
+- Cambiar el valor pide desplegar: el cron de Cloudflare es configuración del Worker. Se hace con «Re-run» del trabajo `deploy` de la última ejecución, unos 2 minutos, sin abrir otra vía de despliegue. Se descartó guardar el intervalo en la base, que se habría podido cambiar sin desplegar, porque Ana prefiere manejarlo desde GitHub.
+
+## 2026-11-17 · Fuera «Niños pequeños gratis»
+
+Ana decide quitar la característica «Niños pequeños gratis» por completo, no solo esconderla: sale del tipo `feature` de la base (se crea de nuevo sin ese valor, con sus vistas y `search_listings`), de Publicar y Editar, de Filtros, de la ficha, de los datos de prueba y del prototipo. La lista de características queda en ocho: Piscina, Mascotas, Wifi, Aire acondicionado, Parqueo, Cargador eléctrico, Frente al mar y Rancho/BBQ. Los datos son de prueba: el valor se quita de las casas y de las peticiones sin avisar, y un enlace antiguo con ese filtro simplemente lo ignora.
+
+## 2026-11-16 · CI dentro de los minutos gratuitos de Actions
+
+El plan gratuito de GitHub Actions (2000 minutos al mes con repositorio privado) se agotó a mitad de noviembre. Para pasar las builds había que poner el repositorio en público. Cada ejecución completa facturaba unos 33 minutos: siete trabajos, cada uno redondeado al minuto, y Supabase arrancaba cuatro veces. Hasta el día 16 hubo 76 ejecuciones por push y 19 por PR. Ana aprueba:
+
+- **Un solo trabajo de integración** con un solo Supabase, una sola instalación y un solo build. Hace las pruebas de base, todas las e2e en un trozo, la puerta de tamaño y Lighthouse. Las e2e de un trozo siguen pasando por el inventario y la puerta de resultados. Ninguna puerta se quita ni se debilita. Termina más tarde, pero se estima que factura unos 20–25 minutos por ejecución en lugar de 33; queda por medir en la primera ejecución real.
+- **Pull requests solo con `quality`** (tipos, unitarias, prototipo; unos 2 minutos). No hay batería completa ni vista previa en el PR. La batería completa corre una vez, en el push que despliega: así no se prueba dos veces lo mismo. Las e2e locales antes de subir siguen siendo la costumbre, pero no sustituyen a las de CI antes de desplegar, porque no garantizan que se probó exactamente el commit que se publica.
+- **Lo que no es código no dispara la CI:** `docs/`, `*.md`, `.scratch/`, `backups/`, `.claude/`, `.agents/`, las maquetas HTML, `design/logo/` y `design/tokens/`, igual en push y en PR.
+- **Lighthouse solo al desplegar,** dentro del trabajo de integración: deja de correr en los PR.
+- **Pushes agrupados:** juntar los cambios en menos pushes a `develop` (también evita el fallo por vigencia del deploy con pushes seguidos).
+- Se descarta poner el repositorio en público para cada build: mientras es público se ven el historial, `.scratch/`, `docs/` y los registros de Actions. Si aun así no alcanza, la alternativa es un runner propio en un Mac (no gasta minutos) o pagar los minutos extra.
+
+## 2026-11-16 · El anfitrión elimina una casa desde Mis casas
+
+Ana aprueba la propuesta de la historia 28 (`.scratch/eliminar-casa/propuesta-28.md`, maqueta `maqueta-movil.html`):
+
+- **«Eliminar casa»** es un texto terracota al final del detalle de una casa propia. Una hoja nombra la casa y su `CT-####`, explica qué pasa y recuerda «Pausar la casa» del Calendario para retirarla solo un tiempo. No pide motivo ni código; «Eliminar casa» y «Cancelar». Al eliminar vuelve a Mis casas con «Casa eliminada.»; si era la última, a Explorar con la vista de cliente. Sin conexión, la hoja sigue abierta con el aviso.
+- **Estados:** sí con cambios pedidos, borrador ya revisado, pendiente de pago, activa (también pausada por el anfitrión o por 3bstays) e inactiva. No en revisión: el anfitrión espera la decisión o escribe a 3bstays. Tampoco bloqueada, para no borrar evidencia. Un borrador nunca revisado sigue con «Descartar borrador».
+- **Efecto:** es el borrado lógico de siempre (`deleted_at`), por la RPC `delete_own_listing`, autorizada en la base solo para el dueño. Desaparece de Explorar, de favoritos y de su enlace; no admite consultas; se borran los avisos en cola; la suscripción no se renueva; se invalida la exportación iCal y Airbnb no se vuelve a leer. Sin restauración en la app, solo por SQL.
+- **Suscripción:** sin reembolso del período pagado y sin devolver la plaza de la oferta. En la v1 no hay cobro real; cancelar en la pasarela será otra historia cuando lo haya.
+- **Registro:** columna nueva `listings.deleted_by` con el anfitrión y `deleted_reason = 'Eliminada por el anfitrión.'`. `admin_actions` sigue siendo solo del admin. Una casa eliminada no la lee nadie por REST, tampoco el admin: el registro se consulta por SQL.
+- Repetir la eliminación (doble toque, otro teléfono) da «No encontramos ese anuncio.» y la app la da por hecha, sin efectos nuevos.
+- **Presupuesto:** la acción y su hoja van en un trozo diferido propio, `delete-house-*`, con límite de 1,6 kB comprimido (pesa 1,52 kB). Así no suben ni el JS inicial (160 kB) ni el de las pestañas (25,8 kB). Ningún límite existente cambia.
+
+## 2026-11-16 · Revisión de anuncios nuevos sin «Rechazar»; los rechazos salen de Mis casas
+
+Ana aprueba (historias 27 y 29):
+
+- **Revisar anuncio** solo ofrece «Aprobar y publicar» y «Pedir cambios», en móvil y escritorio. El rechazo era un callejón sin salida: la casa quedaba en Mis casas para siempre, arriba del todo y sin ninguna acción. Lo que deba corregirse se pide como cambios y el anfitrión reenvía el mismo anuncio. Un anuncio que no debe publicarse nunca (duplicado, fraude) se cierra con «Admin → Casas → Eliminar casa», que ya pide motivo y código CT; el aviso por WhatsApp lo da el equipo a mano. `review_listing` rechaza la decisión `reject` de un cliente desactualizado: la casa sigue en revisión y no se registra nada.
+- **Los rechazos anteriores** no se borran ni se reabren. Conservan estado, motivo y su línea `listing.reject` en `admin_actions`. El anfitrión ya no los ve: Mis casas y su enlace guardado los filtran, aunque los permisos (RLS) no cambian. Si era su única casa, vuelve a la vista de cliente. Admin los ve todos con su motivo en el chip «Rechazados», que pierde el tope de 50.
+- Diseño: «No necesario». Basta con quitar el botón en la app, en las maquetas 22 y 27 y en `docs/diseno-v1.md`; Ana lo revisa en capturas.
+- Queda abierto, y no se ejecuta: no hay plazo para borrar o caducar los rechazos antiguos. El trigger `listings_protect` todavía deja que el dueño devuelva un rechazo a borrador con un `update` directo por PostgREST; la app no lo ofrece. Cerrarlo es una decisión aparte.
+
+## 2026-11-13 · Flecha de volver en la web de escritorio
+
+En escritorio, toda pantalla que no es una pestaña lleva la flecha de volver junto al título (en la ficha, sobre la foto, como en el móvil). Las pestañas de la barra superior van sin flecha, porque son el inicio de cada sección y la barra ya lleva a ellas. Todos los títulos de página tienen el mismo tamaño. Sustituye lo dicho en la tanda 3 de la revisión, que quitaba la flecha de la ficha en escritorio. Lo pide Ana, que prefiere ver la flecha.
+
+## 2026-11-13 · Textos de la web de escritorio (tanda 6 de la revisión)
+
+Ana elige qué textos de la revisión cambian:
+
+- En escritorio se dice «Pulse» en lugar de «Toque» (Favoritos vacío, Calendario) y la cifra del detalle de casa dice «clics en WhatsApp». En el móvil siguen «Toque» y «toques».
+- «Qué es 3bstays» deja de decir «Reserve directo»: 3bstays no gestiona reservas. Ahora dice «Escriba directo al anfitrión por WhatsApp, sin comisiones de plataforma.», también en el móvil.
+- «WhatsApp verificado» de la ficha explica al pasar el cursor «Confirmamos que este número recibe mensajes de WhatsApp»: se verifica el número, no la identidad.
+- La oferta para publicar sale de la ventana de Ingresar de escritorio, donde competía con «Recibir código». Se mantiene en la Cuenta del cliente, en Explorar y en «Qué es», sin cambios.
+
+## 2026-11-13 · Presupuesto de la hoja de contacto
+
+El límite del trozo diferido de la hoja de contacto pasa de 7,6 a 7,7 kB comprimidos (aprobado por Ana). Lo pide la tanda 3 de la revisión de escritorio: en el panel de contacto de la ficha, el botón dice «Escribir a [anfitrión] por WhatsApp», «Personas» muestra «Opcional» y, sin sesión, queda un solo aviso de verificación. Tras compactar el cambio seguía sobrando 23 B. El JS inicial no cambia de límite.
+
+## 2026-11-13 · Revisión de la web de escritorio: criterios para implementarla
+
+Tras la revisión de la web de escritorio (`.scratch/revision-web-portatil/index.html`), se fijan seis criterios antes de implementarla por tandas:
+
+- El botón principal sigue en verde tonal (decisión del 2026-11-05). En escritorio, el secundario lleva contorno y el desactivado pasa a gris claro, también en modo oscuro, para que el principal no parezca desactivado.
+- Admin entra en esta ronda: barra superior propia en escritorio y revisión de anuncio en dos columnas, con la decisión fija a la derecha. Hoy las pestañas móviles flotan a media pantalla y la barra de decisión tapa el mensaje para el anfitrión.
+- En escritorio, «Filtros» está siempre visible en la barra de búsqueda de Explorar. En móvil sigue apareciendo tras elegir Lugar. Sustituye, solo para escritorio, la regla de mostrar Filtros tras elegir Lugar.
+- Publicar en escritorio vuelve a indicar el progreso, como una línea de texto «Paso n de 4» sobre el título del paso, sin barra. Corrige la retirada del progreso de este mismo día: sin él no se sabía cuánto faltaba.
+- El contenido de escritorio tiene un ancho máximo de 1280 px con márgenes. Explorar con mapa sigue a ancho completo.
+- La retirada del lema de la web (commit `c2b529f` de main) no se trae a develop por separado: llega al juntar las ramas.
+
+## 2026-11-13 · Presupuestos de los módulos diferidos de escritorio
+
+Se suman 100 B comprimidos a cada uno de los tres límites que todavía fallaban tras reducir código. Contacto pasa a 7,6 kB, las pantallas de las pestañas a 25,3 kB y la ficha editable a 5,1 kB. El presupuesto inicial de 160 kB se mantiene.
+
+Con la compilación para las pruebas locales, las pantallas de las pestañas pesan 25,68 kB comprimidos. Su límite pasa a 25,8 kB para cubrir esa medición.
+
+## 2026-11-13 · Contacto en la ficha pública de escritorio
+
+La columna derecha de la ficha disponible muestra el formulario de WhatsApp abierto junto al precio. Las fechas se comparten con el calendario de la ficha. En móvil, el botón de contacto abre la hoja.
+
+## 2026-11-13 · Cancelar en ventanas de escritorio
+
+«Cancelar» se muestra en terracota, con fondo transparente y sin sombra en las ventanas emergentes de escritorio. Al confirmar si se para la suscripción, «Mantener suscripción» aparece arriba como botón verde y «Parar suscripción» debajo como texto terracota.
+
+## 2026-11-13 · Conectar con Airbnb desde Calendario
+
+En escritorio, «Conectar con Airbnb» abre una ventana centrada sobre Calendario. A la izquierda se conecta la importación y a la derecha se genera o copia el enlace de exportación. Se conserva la casa y el mes en pantalla. La gestión de una conexión existente sigue accesible desde «Sincronización con Airbnb».
+
+## 2026-11-13 · Selectores y ventanas en escritorio
+
+Calendario y Consultas comparten un desplegable anclado al selector de casa, con la opción elegida en dorado y un check. Las confirmaciones y los avisos modales se muestran en ventanas centradas. Lugar conserva su diseño y en móvil se mantienen las hojas inferiores.
+
+## 2026-11-13 · Modo de edición de la ficha del anfitrión
+
+En escritorio, cada campo de la ficha tiene «Editar» como texto. Abre el editor en su propia fila y oculta la navegación superior. Arriba del campo aparecen «Guardar» o «Enviar a revisión», según corresponda, y una X para cerrar y descartar lo que se escribió. Al guardar o enviar correctamente se vuelve a la lectura.
+
+## 2026-11-13 · Edición de fotos en escritorio
+
+El botón de fotos de la ficha del anfitrión abre el editor en una ventana amplia sobre la ficha para aprovechar el ancho de escritorio y conservar el contexto. En móvil sigue abriendo su pantalla.
+
+## 2026-11-13 · Consultas en la barra superior de escritorio
+
+El icono de Consultas queda después del selector de moneda y antes de Ayuda por WhatsApp, con el contador de nuevas. Abre una ventana sobre la pantalla actual para consultar y responder por WhatsApp sin perder el contexto. En móvil, Consultas conserva su pestaña inferior.
+
+## 2026-11-13 · Primeros pasos de Añadir casa en escritorio
+
+En escritorio, «Ingresar» en la barra superior abre la misma ventana de número y código de WhatsApp que el asistente de publicación, con el texto de ingreso.
+
+La verificación de WhatsApp al publicar reúne el número y el código en la misma ventana. Desde el código se puede volver a introducir el número o pedir otro código al terminar la espera.
+
+La barra superior de pestañas permanece visible durante el asistente de escritorio. La X queda a la izquierda de «Publicar casa» y las acciones para avanzar, retroceder y enviar a revisión quedan a la derecha en la misma fila.
+
+Después de los datos iniciales, el asistente de escritorio muestra Precio en una columna más estrecha a la izquierda y Fotos a la derecha. Luego vienen «Nombre y descripción» y «Revisar y enviar».
+
+La primera pantalla del asistente de escritorio reúne tipo, capacidad, características y ubicación, también al publicar sin sesión o abrir un enlace antiguo. A la izquierda van «¿Qué es?», «¿Cuántos caben?» y «Características» y a la derecha, el mapa. Sin sesión, «Continuar» guarda los datos y abre una ventana para iniciar la verificación de WhatsApp antes de Precio y Fotos. Las correcciones desde «Revisar y enviar» abren la pantalla de escritorio que contiene el dato y vuelven al resumen al continuar. El asistente móvil conserva sus pasos individuales.
+
+## 2026-11-13 · Ayuda por WhatsApp en escritorio
+
+«Ayuda por WhatsApp» queda en el extremo derecho de la barra superior de escritorio, con y sin sesión. Abre la pantalla de ayuda con el canal correspondiente y conserva la navegación superior. En móvil, el acceso sigue en Cuenta.
+
+## 2026-11-12 · Cuenta del propietario en escritorio
+
+La pestaña Cuenta se divide en dos columnas del mismo ancho. A la izquierda quedan los datos de perfil y las acciones de cuenta, visibles al desplazarse por las suscripciones. «Mi perfil» abre en modo de lectura y «Editar» activa el formulario en la misma tarjeta. A la derecha se muestra el detalle completo de las suscripciones por casa, junto con la oferta y el método de pago.
+
+## 2026-11-12 · Calendario del propietario en escritorio
+
+El selector de casa encabeza el menú de la columna izquierda, junto con las acciones del calendario. El menú permanece visible debajo de la barra superior para poder cambiar de casa al recorrer los meses de la columna derecha. Al seleccionar noches, el editor de disponibilidad y precio aparece debajo de las acciones del menú izquierdo para dejar libre la cuadrícula. La moneda se cambia en la barra superior común y las casillas con precio muestran el símbolo de la moneda elegida.
+
+## 2026-11-12 · Barra superior para propietarios en escritorio
+
+Los propietarios usan la barra superior en Explorar y en sus pantallas principales de gestión. Favoritos va después de Explorar, junto con los accesos a casas, Calendario, Consultas y Cuenta. En móvil, el acceso a Favoritos sigue dentro de Cuenta.
+
+## 2026-11-12 · Moneda en la barra de escritorio
+
+El selector «₡ | $» se comparte en la barra superior del catálogo de escritorio. Los precios de alojamiento se muestran en la moneda elegida, incluida la ficha de escritorio, para mantener la misma referencia al pasar del mapa o las tarjetas a una casa. Se conservan los importes en colones y la presentación móvil.
+
+## 2026-11-12 · Marco compartido de escritorio
+
+Desde 1024 px, el catálogo y el panel del propietario usan barra superior. El marco compartido permite adaptar los recorridos de escritorio sobre la navegación y los componentes de la app. Explorar es la entrada y el destino al cerrar sesión. El logotipo de la barra es el acceso a «Qué es 3bstays» sin sesión; si se confirma una sesión en su URL, vuelve a Explorar. El contenido, la promoción y los componentes se comparten con 3Btico móvil.
+
+## 2026-11-12 · Terracota de la interfaz web
+
+Ana fija el terracota de la interfaz web en `#B44C30` para el tema claro. El tema oscuro conserva sus variantes de contraste.
+
+## 2026-11-12 · 3Btico en la barra de visitantes (Ana)
+
+3Btico es la entrada sin sesión y la primera pestaña para visitantes y viajeros con cuenta. Al ingresar o abrir la app con sesión, la entrada habitual es Explorar. Las cuentas con al menos una casa, incluido un borrador, usan la barra de anfitrión sin 3Btico y su enlace directo lleva a Explorar. Al cerrar sesión desde Cuenta se vuelve a 3Btico. Una sesión confirmada mientras 3Btico está abierto lleva a Explorar. Se mantienen los destinos explícitos de los flujos de ingreso y la bienvenida de una cuenta nueva. La pantalla destaca el contacto directo por WhatsApp, la publicación de casas y la oferta vigente.
+
+## 2026-11-12 · Tipo de alojamiento debajo del título
+
+En las tarjetas de Explorar y Favoritos, «Alojamiento completo» o «Habitación» vuelve a ir en su propia línea, alineado a la izquierda debajo del nombre y encima de la zona.
+
+## 2026-11-12 · Consultas deja de guardar el texto del mensaje (Ana)
+
+El mensaje se prepara en el teléfono y se abre en WhatsApp desde la ficha. La consulta registra los datos de la estancia y del contacto. Se elimina la columna `inquiries.message` y su contenido histórico porque el borrador puede diferir de lo que el cliente termina enviando. Aplique la migración antes de desplegar la app. Las pestañas abiertas pueden seguir usando las funciones anteriores durante el cambio: la escritura descarta el texto y la lectura devuelve una cadena vacía.
+
+## 2026-11-12 · Características disponibles en Filtros
+
+«Qué necesitan» ofrece las características que tenga al menos una casa visible en Explorar. Se usa el catálogo completo para que las opciones sean estables al cambiar zona, fechas, personas, tipo o precio. Si un enlace trae una característica que ya no se ofrece, esta sigue visible y seleccionada hasta que la persona la quite.
+
+## 2026-11-12 · Tarjetas compactas de Explorar y Favoritos
+
+Ana aprueba el botón cuadrado de WhatsApp abajo a la derecha. En la lista queda junto al precio, con menos espacio debajo; los iconos de características van encima. En el mapa, el tipo queda alineado a la izquierda en su propia línea encima de la zona para evitar que se junten cuando el nombre de la zona sea largo. Las características quedan debajo del precio para separar las dos filas de iconos.
+
+## 2026-11-12 · Horario operativo de la importación automática de Airbnb (#8)
+
+Se concreta el ciclo fijo ya aprobado con `17 */3 * * *`, en el mismo Worker y con una invocación aparte del cron horario. Se identifica por su hora programada y admite menos de una hora de retraso. El lote inicial admite 12 casas por invocación para ajustarse al presupuesto de Workers Free. El indicador de cola permite detectar cuándo ampliar capacidad. La [guía de operación](operacion-airbnb.md) detalla la comprobación y reversión.
+
 ## 2026-11-12 · El lema «Bueno, bonito y bien tico» sale de la web hasta registrarlo
 
 - **Decisión (Daniel, 2026-11-12):** quieren registrar el lema como marca, así que no se publica mientras tanto.

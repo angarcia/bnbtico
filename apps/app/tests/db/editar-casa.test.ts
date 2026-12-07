@@ -114,7 +114,7 @@ describe("editar una casa publicada · al momento y guardas", () => {
   it("listings_protect: un update directo del título o a borrador de una casa activa se rechaza", async () => {
     const { id } = await h.seed({ status: "active" });
     expect((await owner.from("listings").update({ title: "Otro nombre" }).eq("id", id)).error?.message).toBe("Esta casa está publicada: cambie sus datos desde Mis casas.");
-    expect((await owner.from("listings").update({ status: "draft" }).eq("id", id)).error?.message).toBe("Solo 3bstays puede cambiar el estado de un anuncio.");
+    expect((await owner.from("listings").update({ status: "draft" }).eq("id", id)).error?.message).toBe("Solo 3btico puede cambiar el estado de un anuncio.");
     const review = await h.seed({ status: "review" });
     expect((await owner.from("listings").update({ title: "Otro nombre" }).eq("id", review.id)).error?.message).toBe(
       "Este anuncio no se puede editar en su estado actual. Ábralo para editar y volverá a revisión.",
@@ -160,13 +160,13 @@ describe("editar una casa publicada · al momento y guardas", () => {
 
   it("Storage: subir a una casa activa sí, también con cambios en revisión (revisión por dato); a una ajena o en revisión, no", async () => {
     const { id } = await h.seed({ status: "active" });
-    const up = () => owner.storage.from("listings").upload(`${id}/${crypto.randomUUID()}/800.jpg`, JPEG, { contentType: "image/jpeg" });
+    const up = () => owner.storage.from("listings-privadas").upload(`${id}/${crypto.randomUUID()}/800.jpg`, JPEG, { contentType: "image/jpeg" });
     expect((await up()).error).toBeNull();
     sql(`insert into public.listing_edits (listing_id, status, title) values ('${id}', 'review', 'Casa Coco frente al mar')`);
     expect((await up()).error).toBeNull();
-    expect((await other.storage.from("listings").upload(`${id}/${crypto.randomUUID()}/800.jpg`, JPEG)).error).not.toBeNull();
+    expect((await other.storage.from("listings-privadas").upload(`${id}/${crypto.randomUUID()}/800.jpg`, JPEG)).error).not.toBeNull();
     const review = await h.seed({ status: "review" });
-    expect((await owner.storage.from("listings").upload(`${review.id}/${crypto.randomUUID()}/800.jpg`, JPEG)).error).not.toBeNull();
+    expect((await owner.storage.from("listings-privadas").upload(`${review.id}/${crypto.randomUUID()}/800.jpg`, JPEG)).error).not.toBeNull();
   });
 
   it("Storage: borrar un objeto referenciado se rechaza; uno sin referencia se borra", async () => {
@@ -174,13 +174,13 @@ describe("editar una casa publicada · al momento y guardas", () => {
     const used = `${id}/${crypto.randomUUID()}`;
     const pending = `${id}/${crypto.randomUUID()}`;
     const loose = `${id}/${crypto.randomUUID()}`;
-    for (const f of [used, pending, loose]) expect((await owner.storage.from("listings").upload(`${f}/800.jpg`, JPEG, { contentType: "image/jpeg" })).error).toBeNull();
+    for (const f of [used, pending, loose]) expect((await owner.storage.from("listings-privadas").upload(`${f}/800.jpg`, JPEG, { contentType: "image/jpeg" })).error).toBeNull();
     await serviceClient().from("listing_photos").insert({ listing_id: id, path: used, position: 9 });
     sql(`insert into public.listing_edits (listing_id, title) values ('${id}', 'Casa Coco frente al mar')`);
     sql(`insert into public.listing_edit_photos (listing_id, path) values ('${id}', '${pending}')`);
-    await other.storage.from("listings").remove([`${loose}/800.jpg`]);
+    await other.storage.from("listings-privadas").remove([`${loose}/800.jpg`]);
     expect((await h.objects(id)).map((o) => o.name)).toHaveLength(3);
-    await owner.storage.from("listings").remove([`${used}/800.jpg`, `${pending}/800.jpg`, `${loose}/800.jpg`]);
+    await owner.storage.from("listings-privadas").remove([`${used}/800.jpg`, `${pending}/800.jpg`, `${loose}/800.jpg`]);
     expect((await h.objects(id)).map((o) => o.name)).toEqual([`${used}/800.jpg`, `${pending}/800.jpg`].sort());
   });
 });
@@ -275,7 +275,7 @@ describe("ediciones del propietario", () => {
     expect((await save(id, { lat: 9.6553, lng: -82.7536 })).error?.message).toBe(notHere);
     expect((await save(id, { kind: "castillo" })).error?.message).toBe(notHere);
     expect((await save(id, { lat: 9.6553, lng: -82.7536, zone: "Puerto Viejo", zone_source: "mapa" })).error?.message).toBe(notHere);
-    expect((await save(id, { description: "x".repeat(2001) })).error?.message).toBe("La descripción debe tener entre 80 y 2000 caracteres o quedar vacía.");
+    expect((await save(id, { description: "x".repeat(2001) })).error?.message).toBe("La descripción puede tener como mucho 2000 caracteres.");
     expect((await save(id, { lat: 9.6553, lng: -82.7536, zone: "z".repeat(61), zone_source: "other" })).error?.message).toBe("La zona puede tener como mucho 60 caracteres.");
     expect((await save(id, { title: "C".repeat(33) })).error?.message).toBe("El nombre de la casa debe tener entre 5 y 32 caracteres.");
     expect((await owner.from("listing_edits").select("listing_id").eq("listing_id", id)).data).toEqual([]);
@@ -322,7 +322,7 @@ describe("ediciones del propietario", () => {
     expect((await save(id, { kind: "habitacion" })).error).toBeNull();
     expect((await save(id, { kind: "habitacion", bathroom_shared: false })).error).toBeNull();
     expect((await save(id, { description: "Muy corta." })).error).toBeNull();
-    expect((await save(id, { description: "a".repeat(2001) })).error?.message).toBe("La descripción debe tener entre 80 y 2000 caracteres o quedar vacía.");
+    expect((await save(id, { description: "a".repeat(2001) })).error?.message).toBe("La descripción puede tener como mucho 2000 caracteres.");
     expect((await save(id, { title: "   " })).error?.message).toBe("Póngale un nombre a la casa.");
     expect((await save(id, { title: "" })).error?.message).toBe("Póngale un nombre a la casa.");
     expect((await save(id, { description: "" })).error).toBeNull();
@@ -545,8 +545,8 @@ describe("revisión dato a dato", () => {
 
   it("quien no es admin y el admin sin segundo código no deciden; lo ya decidido no se decide otra vez", async () => {
     const { id } = await sent();
-    expect((await review(id, "title", "approve", "", other)).error?.message).toBe("Solo 3bstays puede revisar anuncios.");
-    expect((await review(id, "title", "approve", "", owner)).error?.message).toBe("Solo 3bstays puede revisar anuncios.");
+    expect((await review(id, "title", "approve", "", other)).error?.message).toBe("Solo 3btico puede revisar anuncios.");
+    expect((await review(id, "title", "approve", "", owner)).error?.message).toBe("Solo 3btico puede revisar anuncios.");
     expect((await review(id, "title", "approve", "", adminAal1)).error?.message).toBe("Confirme el segundo código para revisar anuncios.");
     expect((await review(id, "title", "approve", "", anonClient())).error).not.toBeNull();
     expect((await review(crypto.randomUUID(), "title", "approve")).error?.message).toBe("No encontramos esa edición.");

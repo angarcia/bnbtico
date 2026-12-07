@@ -1,10 +1,12 @@
 import { expect, test as base, type Page } from "./helpers/test";
+import { BUILD_FLAGS, onlyRooms } from "./helpers/flags";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { sql } from "../db/local";
 import { postgrestHarness } from "../db/postgrest-harness";
 import { realPhotos } from "./helpers/real-photos";
 import { secondCode } from "./helpers/admin";
+import { expectErrorUnder } from "./helpers/field-error";
 import { injectSession } from "./helpers/session";
 import { ownerMemorySession } from "./helpers/memory-session";
 import { touch } from "./helpers/touch";
@@ -45,7 +47,6 @@ const row = (page: Page, title: string) => rows(page).getByRole("link").filter({
 const discardButton = (page: Page, field: string) => page.getByRole("button", { name: `Descartar el cambio de ${field}` });
 /** Un tipo de antes de publicar v2 (casa, apartamento), como el servicio. */
 const sqlKind = (id: string, kind: string) => sql(`begin; select set_config('app.allow_status','on',true); update public.listings set kind = '${kind}' where id = '${id}'; commit;`);
-const card = (page: Page, title: string) => page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
 
 test("la ficha editable de una casa activa", async ({ page }) => {
   const { id, publicId } = await h.seed({ status: "active", draft: { title: "Casa Coco" } });
@@ -53,7 +54,8 @@ test("la ficha editable de una casa activa", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Casa Coco" })).toBeVisible();
   await expect(rows(page).locator(".field-title")).toHaveText([
     /^Nombre/,
-    /^Tipo/,
+    // Sin la fila «Tipo» con las habitaciones apagadas (feature flags, #62).
+    ...(BUILD_FLAGS.rooms ? [/^Tipo/] : []),
     /^Personas, dormitorios y baños/,
     /^Características/,
     /^Descripción/,
@@ -70,7 +72,9 @@ test("la ficha editable de una casa activa", async ({ page }) => {
   await expect(pill).toHaveAttribute("href", `/propietario/casas/${id}/editar/fotos`);
   const photoControl = (await pill.boundingBox())!;
   expect(Math.min(photoControl.width, photoControl.height)).toBeGreaterThanOrEqual(44);
-  expect((await page.locator(".detail-photo").boundingBox())!.x).toBe(12);
+  const photo = (await page.locator(".detail-photo").boundingBox())!;
+  expect(photo.x).toBe(0);
+  expect(photo.width).toBeCloseTo(page.viewportSize()!.width, 0);
   await expect(page.locator(".detail-photo .state")).toHaveText("Activa");
   const share = page.getByRole("button", { name: "Compartir ficha" });
   await expect(share).toHaveClass(/btn-primary/); // mismo acabado de Compartir que en Mis casas
@@ -105,11 +109,11 @@ test("la ficha editable de una casa activa", async ({ page }) => {
   // Se puede volver a cambiar mientras está en revisión: la fila sigue siendo un enlace.
   await expect(row(page, "Nombre")).toHaveAttribute("href", `/propietario/casas/${id}/editar/nombre`);
 
+  // Con una sola casa, la pestaña abre su gestión (historia 01 de la revisión 2026-11-17), con la misma etiqueta.
   await page.goto("/propietario/casas");
-  await expect(page.getByRole("article")).toHaveCount(1);
-  await expect(card(page, "Casa Coco").getByTestId("card-label")).toHaveText("Cambios en revisión");
-  await card(page, "Casa Coco").getByRole("link", { name: "Casa Coco" }).click();
-  await expect(page).toHaveURL(new RegExp(`/propietario/casas/${id}$`));
+  await expect(page.getByRole("heading", { level: 1, name: "Casa Coco" })).toBeVisible();
+  await expect(page.locator(".detail-photo .state")).toHaveText("Cambios en revisión");
+  await page.goto(`/propietario/casas/${id}`);
 
   // «Descartar» pregunta con la hoja de la app (nunca el diálogo del navegador); al cancelar no pasa nada, al confirmar
   // el cambio desaparece.
@@ -167,7 +171,7 @@ test("inactiva: el bloque ocre arriba", async ({ page }) => {
   await expect(block.getByRole("link", { name: "Activar suscripción" })).toHaveAttribute("href", `/propietario/suscripcion?casa=${publicId}#pago=${publicId}`);
   await expect(block).toContainText("₡2 900 al mes, sin permanencia");
   expect((await block.boundingBox())!.y).toBeLessThan((await page.locator(".detail-photo").boundingBox())!.y);
-  await expect(page.getByRole("button", { name: "Compartir ficha" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Compartir (ficha|casa)/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Ver ficha" })).toHaveCount(0);
   await expect(page.getByTestId("subscription-row")).toHaveCount(0);
   await expect(page.locator(".detail-photo .state")).toHaveText("Inactiva");
@@ -189,6 +193,7 @@ test("cambiar el precio: al momento, en la ficha pública y en Explorar", async 
   await expect(page).toHaveURL(new RegExp(`/propietario/casas/${id}/editar/precio$`));
   await expect(page.getByRole("heading", { level: 1, name: "Precio" })).toBeVisible();
   await expect(page.getByLabel("Precio por noche")).toHaveValue("42000");
+  await expect(save(page)).toBeDisabled();
   await page.getByLabel("Precio por noche").fill("55 000");
   await save(page).click();
   await expect(toastText(page)).toHaveText("Guardado. Ya se ve en su ficha.");
@@ -206,8 +211,9 @@ test("cambiar el precio: al momento, en la ficha pública y en Explorar", async 
 test("historial: guardar un dato, volver de un dato o de las fotos regresa a la ficha sin apilarla", async ({ page }) => {
   const { id } = await h.seed({ status: "active" });
   const ficha = new RegExp(`/propietario/casas/${id}$`);
+  // Con una sola casa la pestaña ya es su gestión (historia 01 de la revisión 2026-11-17): la ficha de flujo se abre encima.
   await page.goto("/propietario/casas");
-  await card(page, "Cabina Cahuita").getByRole("link").first().click();
+  await page.goto(`/propietario/casas/${id}`);
   await expect(page).toHaveURL(ficha);
   // Guardar: la ficha, y «atrás» del navegador sale de ella (a Mis casas), no al formulario.
   await row(page, "Precio").click();
@@ -218,7 +224,7 @@ test("historial: guardar un dato, volver de un dato o de las fotos regresa a la 
   await page.goBack();
   await expect(page).toHaveURL(/\/propietario\/casas$/);
   // La flecha de la cabecera de un dato y «Listo» de las fotos, igual.
-  await card(page, "Cabina Cahuita").getByRole("link").first().click();
+  await page.goto(`/propietario/casas/${id}`);
   await row(page, "Nombre").click();
   await page.getByRole("link", { name: "Volver" }).click();
   await expect(page).toHaveURL(ficha);
@@ -253,7 +259,9 @@ test("cambiar el nombre: «Enviar a revisión» con el aviso; la ficha pública 
   await page.goto(`/casa/${publicId}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cabina Cahuita");
   await page.goto("/propietario/casas");
-  await expect(card(page, "Cabina Cahuita").getByTestId("card-label")).toHaveText("Cambios en revisión");
+  // Una sola casa: «Mi casa» abre su gestión (historia 01 de la revisión 2026-11-17), con la misma etiqueta en la foto.
+  await expect(page.getByRole("heading", { level: 1, name: "Cabina Cahuita" })).toBeVisible();
+  await expect(page.locator(".detail-photo .state")).toHaveText("Cambios en revisión");
 
   // En revisión se puede volver a cambiar: cuenta el último valor enviado.
   await page.goto(`/propietario/casas/${id}/editar/nombre`);
@@ -266,7 +274,7 @@ test("cambiar el nombre: «Enviar a revisión» con el aviso; la ficha pública 
   // Lo inmediato se sigue cambiando con «Guardar».
   await page.goto(`/propietario/casas/${id}/editar/precio`);
   await expect(page.getByTestId("review-notice")).toHaveCount(0);
-  await expect(save(page)).toBeEnabled();
+  await expect(save(page)).toBeDisabled();
 });
 
 test("si la base rechaza el precio, la pantalla lo dice y nada cambia", async ({ page }) => {
@@ -277,7 +285,7 @@ test("si la base rechaza el precio, la pantalla lo dice y nada cambia", async ({
   await page.goto(`/propietario/casas/${id}/editar/precio`);
   await page.getByLabel("Precio por noche").fill("55 000");
   await save(page).click();
-  await expect(page.locator('.note[role="alert"]')).toHaveText("Indique el precio por noche en colones.");
+  await expectErrorUnder(page, page.getByLabel("Precio por noche"), "Indique el precio por noche en colones.");
   await expect(page).toHaveURL(new RegExp(`/editar/precio$`));
   // Lo escrito se queda (la caché vuelve atrás, el campo no) y una relectura al volver a la app tampoco lo pisa.
   await expect(page.getByLabel("Precio por noche")).toHaveValue("55 000");
@@ -291,6 +299,7 @@ test("si la base rechaza el precio, la pantalla lo dice y nada cambia", async ({
 });
 
 test("tipo habitación ofrece el baño; sin elegirlo se envía (como al crear) y la fila Tipo avisa en ocre", async ({ page }) => {
+  onlyRooms();
   const { id } = await h.seed({ status: "active" });
   await page.goto(`/propietario/casas/${id}/editar/tipo`);
   await expect(page.getByRole("heading", { level: 1, name: "Tipo" })).toBeVisible();
@@ -305,7 +314,7 @@ test("tipo habitación ofrece el baño; sin elegirlo se envía (como al crear) y
   await expect(page.getByTestId("warn-tipo")).toHaveText("Indique si el baño es privado o compartido.");
   expect((await h.owner("owner").getOwn(id))!.edit).toMatchObject({ kind: "habitacion", bathroomShared: null });
   await row(page, "Tipo").click();
-  await page.locator("label.chip", { hasText: "Compartido" }).click();
+  await page.getByRole("group", { name: "Baño de la habitación" }).getByRole("button", { name: "Compartido" }).click();
   await send(page).click();
   await expect(toastText(page).last()).toHaveText(SENT); // el aviso anterior puede seguir a la vista
   await expect(page).toHaveURL(new RegExp(`/propietario/casas/${id}$`));
@@ -317,55 +326,60 @@ test("tipo habitación ofrece el baño; sin elegirlo se envía (como al crear) y
 });
 
 test("un tipo de antes (casa) abre con «Alojamiento completo» marcado y, sin tocarlo, no cambia", async ({ page }) => {
+  onlyRooms();
   const { id } = await h.seed({ status: "active" });
   sqlKind(id, "casa");
   await page.goto(`/propietario/casas/${id}/editar/tipo`);
   await expect(page.locator("label.choice", { hasText: "Alojamiento completo" }).locator("input")).toBeChecked();
-  await send(page).click();
+  await expect(send(page)).toBeDisabled();
+  await page.getByRole("link", { name: "Volver" }).click();
   await expect(page).toHaveURL(new RegExp(`/propietario/casas/${id}$`));
   expect((await h.owner("owner").getOwn(id))!).toMatchObject({ kind: "casa", edit: null });
 });
 
 // ---------- Editar sigue las reglas de crear (ronda de Ana del 2026-11-02, ticket 12) ----------
 
-test("una descripción corta se guarda con un aviso en ocre y no estorba al renombrar; el nombre vacío o corto sí bloquea", async ({ page }) => {
+test("una descripción corta se guarda sin aviso (no hay mínimo) y no estorba al renombrar; el nombre vacío o corto sí bloquea", async ({ page }) => {
   const short = "Cabina con jardín, a dos cuadras de la playa Negra.";
   const { id } = await h.seed({ status: "active", draft: { description: short } });
   await page.goto(`/propietario/casas/${id}`);
-  // La descripción de antes (51 caracteres) avisa en ocre bajo su fila; no bloquea nada.
-  await expect(page.getByTestId("warn-descripcion")).toHaveText("La descripción debe tener entre 80 y 2000 caracteres o quedar vacía.");
+  // La descripción de antes (51 caracteres) no lleva aviso: la descripción no tiene mínimo.
+  await expect(page.getByTestId("warn-descripcion")).toHaveCount(0);
   await row(page, "Nombre").click();
   await page.getByLabel("Nombre de la casa").fill("Casa Coco frente al mar");
   await send(page).click();
   await expect(toastText(page)).toHaveText(SENT);
   await expect(row(page, "Nombre")).toContainText("Casa Coco frente al mar");
-  // Una descripción nueva corta también se envía, con el mismo aviso que al crear.
+  // Una descripción nueva corta también se envía, sin aviso; el contador solo habla del máximo.
   await row(page, "Descripción").click();
-  await expect(page.locator("#pub-description-count")).toHaveText("Faltan 29 caracteres");
+  await expect(page.locator("#pub-description-count")).toHaveText("51 / 2000");
   await page.getByLabel("Descripción (opcional)").fill("Casita de madera con jardín y hamacas, cerca de la playa.");
   await send(page).click();
-  await expect(toastText(page).last()).toHaveText(`${SENT} La descripción debe tener entre 80 y 2000 caracteres o quedar vacía.`);
+  await expect(toastText(page).last()).toHaveText(SENT);
   await expect(page).toHaveURL(new RegExp(`/propietario/casas/${id}$`));
-  await expect(page.getByTestId("warn-descripcion")).toBeVisible();
+  await expect(page.getByTestId("warn-descripcion")).toHaveCount(0);
   expect((await h.owner("owner").getOwn(id))!.edit).toMatchObject({ title: "Casa Coco frente al mar", description: "Casita de madera con jardín y hamacas, cerca de la playa." });
   // El nombre es obligatorio, como al crear: vacío o de 4 letras no se envía, con el mensaje de crear.
   await row(page, "Nombre").click();
   await page.getByLabel("Nombre de la casa").fill("Casa");
   await send(page).click();
-  await expect(page.locator('.note[role="alert"]')).toHaveText("El nombre de la casa debe tener entre 5 y 32 caracteres.");
+  await expectErrorUnder(page, page.getByLabel("Nombre de la casa"), "El nombre de la casa debe tener entre 5 y 32 caracteres.");
   await page.getByLabel("Nombre de la casa").fill("");
   await send(page).click();
-  await expect(page.locator('.note[role="alert"]')).toHaveText("Póngale un nombre a la casa.");
+  await expectErrorUnder(page, page.getByLabel("Nombre de la casa"), "Póngale un nombre a la casa.");
   await expect(page).toHaveURL(new RegExp(`/editar/nombre$`));
 });
 
 test("vaciar la capacidad que tenía valor no se guarda; una casa sin baños avisa en ocre y cambia el precio", async ({ page }) => {
   const { id } = await h.seed({ status: "active" });
   await page.goto(`/propietario/casas/${id}/editar/capacidad`);
+  await expect(save(page)).toBeDisabled();
+  await page.getByRole("button", { name: "Una persona más" }).click();
+  await expect(save(page)).toBeEnabled();
   // Los contadores no bajan de su mínimo: el campo oculto se vacía justo al enviar, como un valor perdido.
   await page.locator("form.publish-form").evaluate((form) => form.addEventListener("submit", () => ((form.querySelector('input[name="capacity"]') as HTMLInputElement).value = ""), { capture: true }));
   await save(page).click();
-  await expect(page.locator('.note[role="alert"]')).toHaveText("Indique cuántas personas pueden alojarse (mínimo 1).");
+  await expectErrorUnder(page, page.getByRole("button", { name: "Una persona más" }), "Indique cuántas personas pueden alojarse (mínimo 1).", { invalid: false });
   expect((await h.owner("owner").getOwn(id))!.capacity).toBe(2);
 
   const nobath = await h.seed({ status: "active", draft: { bathrooms: null } });
@@ -382,12 +396,12 @@ test("vaciar la capacidad que tenía valor no se guarda; una casa sin baños avi
 test("un precio al mes mal escrito avisa en ocre al escribirlo: sin precio antes se guarda vacío; con precio antes no se guarda", async ({ page }) => {
   const { id } = await h.seed({ status: "active" });
   await page.goto(`/propietario/casas/${id}/editar/precio`);
-  await page.locator("label.chip", { hasText: "Sí" }).click();
-  const help = page.locator("#pub-monthlyPriceCrc-help");
+  await page.getByRole("group", { name: "¿Acepta alquiler por meses?" }).getByRole("button", { name: "Sí" }).click();
+  const help = page.locator("#pub-monthlyPriceCrc-hint");
   await expect(help).toHaveText("Si lo deja vacío, en su ficha dirá «Precio a negociar con el anfitrión».");
   await page.getByLabel("Precio al mes (opcional)").fill("350 mil");
   await expect(help).toHaveText("Indique el precio al mes en colones o déjelo vacío.");
-  await expect(help).toHaveClass(/sun-ink/);
+  await expect(help).toHaveClass(/is-warn/);
   await save(page).click();
   await expect(toastText(page)).toHaveText("Guardado. Ya se ve en su ficha. Indique el precio al mes en colones o déjelo vacío.");
   await expect(row(page, "Precio")).toContainText("Mensual: a negociar");
@@ -399,9 +413,9 @@ test("un precio al mes mal escrito avisa en ocre al escribirlo: sin precio antes
   // pantalla de un dato no se queda (fallo aparte, fuera de este ticket).
   await page.getByLabel("Precio al mes (opcional)").click();
   await page.getByLabel("Precio al mes (opcional)").fill("600 mil");
-  await expect(page.locator("#pub-monthlyPriceCrc-help")).toHaveText("Indique el precio al mes en colones o déjelo vacío.");
+  await expect(page.locator("#pub-monthlyPriceCrc-hint")).toHaveText("Indique el precio al mes en colones o déjelo vacío.");
   await save(page).click();
-  await expect(page.locator('.note[role="alert"]')).toHaveText("Indique el precio al mes en colones o déjelo vacío.");
+  await expectErrorUnder(page, page.getByLabel("Precio al mes (opcional)"), "Indique el precio al mes en colones o déjelo vacío.");
   expect((await h.owner("owner").getOwn(priced.id))!.monthlyPriceCrc).toBe(600000);
 });
 
@@ -410,12 +424,14 @@ test("un nombre de antes de más de 32 caracteres, sin tocarlo, no se envía ni 
   await h.setLegacyTitle(id, "Casa grande con vista al mar en Cahuita");
   await page.goto(`/propietario/casas/${id}/editar/nombre`);
   await expect(page.getByLabel("Nombre de la casa")).toHaveValue("Casa grande con vista al mar en Cahuita");
-  await send(page).click();
+  await expect(send(page)).toBeDisabled();
+  await page.getByRole("link", { name: "Volver" }).click();
   await expect(page).toHaveURL(new RegExp(`/propietario/casas/${id}$`));
   expect(await h.owner("owner").getOwn(id)).toMatchObject({ title: "Casa grande con vista al mar en Cahuita", edit: null });
 });
 
 test("una Habitación publicada: «Personas», solo con el contador de personas (el baño va con el tipo), y se queda en 1 habitación y 1 baño", async ({ page }) => {
+  onlyRooms();
   const { id, publicId } = await h.seed({ status: "active", draft: { kind: "habitacion", bathroomShared: true } });
   await page.goto(`/propietario/casas/${id}`);
   await expect(rows(page).locator(".field-title").nth(2)).toHaveText(/^Personas$/);
@@ -424,13 +440,13 @@ test("una Habitación publicada: «Personas», solo con el contador de personas 
   await row(page, "Personas").click();
   await expect(page).toHaveURL(new RegExp(`/propietario/casas/${id}/editar/capacidad$`));
   await expect(page.getByRole("heading", { level: 1, name: "Personas" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Más personas" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Una persona más" })).toBeVisible();
   await expect(page.getByText("Baños", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Dormitorios", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Baño de la habitación")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Más dormitorios" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Más baños" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Más personas" }).click();
+  await expect(page.getByRole("button", { name: "Un dormitorio más" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Un baño más" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Una persona más" }).click();
   await save(page).click();
   await expect(toastText(page)).toHaveText("Guardado. Ya se ve en su ficha.");
   await expect(page).toHaveURL(new RegExp(`/propietario/casas/${id}$`));
@@ -629,7 +645,9 @@ test("el admin aprueba el nombre: la ficha lo muestra al momento y la casa sale 
   await expect(page.getByRole("heading", { level: 1, name: "Casa Coco frente al mar" })).toBeVisible();
   await expect(page.locator(".tag-rev", { hasText: /En revisión|Cambios pedidos/ })).toHaveCount(0);
   await page.goto("/propietario/casas");
-  await expect(card(page, "Casa Coco frente al mar").getByTestId("card-label")).toHaveText("Activa");
+  // Una sola casa: «Mi casa» abre su gestión (historia 01 de la revisión 2026-11-17), con la misma etiqueta en la foto.
+  await expect(page.getByRole("heading", { level: 1, name: "Casa Coco frente al mar" })).toBeVisible();
+  await expect(page.locator(".detail-photo .state")).toHaveText("Activa");
 });
 
 test("el admin pide cambios en el nombre: el propietario ve la nota, corrige y vuelve a revisión", async ({ page }) => {
@@ -651,7 +669,9 @@ test("el admin pide cambios en el nombre: el propietario ve la nota, corrige y v
   await expect(row(page, "Nombre").locator(".tag-rev")).toHaveText("Cambios pedidos");
   await expect(page.getByTestId("pending-nombre")).toContainText("Le pedimos cambios: Use un nombre sin mayúsculas sostenidas.");
   await page.goto("/propietario/casas");
-  await expect(card(page, "Cabina Cahuita").getByTestId("card-label")).toHaveText("Cambios pedidos");
+  // Una sola casa: «Mi casa» abre su gestión (historia 01 de la revisión 2026-11-17), con la misma etiqueta en la foto.
+  await expect(page.getByRole("heading", { level: 1, name: "Cabina Cahuita" })).toBeVisible();
+  await expect(page.locator(".detail-photo .state")).toHaveText("Cambios pedidos");
   await page.goto(`/propietario/casas/${id}`);
   await row(page, "Nombre").click();
   await page.getByLabel("Nombre de la casa").fill("Casa Coco frente al mar");

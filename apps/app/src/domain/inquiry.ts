@@ -30,10 +30,13 @@ export const INQUIRY_MESSAGES = {
 } as const;
 
 /** Lo que el cliente escribe en la hoja. Fechas `YYYY-MM-DD`. */
-export interface InquiryDraft {
+export interface InquiryDetails {
   arrival: string | null;
   departure: string | null;
   people: number | null;
+}
+
+export interface InquiryDraft extends InquiryDetails {
   message: string;
 }
 
@@ -41,9 +44,11 @@ export interface InquiryFields {
   arrival?: string | null;
   departure?: string | null;
   people?: number | null;
+  /** Noches de la búsqueda por duración (modo noches); solo cuentan sin fechas. */
+  nights?: number | null;
 }
 
-/** Una consulta vista por el propietario (RPC owner_inquiries): con el nombre y el WhatsApp del cliente. */
+/** Una consulta vista por el propietario (RPC owner_inquiry_details): con el nombre y el WhatsApp del cliente. */
 export interface OwnerInquiry {
   id: string;
   listingId: string;
@@ -54,7 +59,6 @@ export interface OwnerInquiry {
   arrival: string | null;
   departure: string | null;
   people: number | null;
-  message: string;
   createdAt: string;
   updatedAt: string;
   /** Cuándo tocó el propietario «Abrir WhatsApp»; null = «Nueva». */
@@ -81,25 +85,21 @@ function messageDates(f: InquiryFields): string {
   return am === dm && ay === dy ? `del ${ad} al ${dd} de ${MONTHS[am - 1]}` : `del ${ad} de ${MONTHS[am - 1]} al ${dd} de ${MONTHS[dm - 1]}`;
 }
 
-export const INQUIRY_GREETING = "Hola, vi ";
-
-export function inquiryMessageTail(f: InquiryFields): string {
-  const dates = messageDates(f);
-  const n = f.people && f.people > 0 ? Math.floor(f.people) : 0;
-  const people = n > 0 ? `${n} persona${n === 1 ? "" : "s"}` : "";
-  const ask = dates && people ? `¿Está disponible ${dates} para ${people}?` : dates ? `¿Está disponible ${dates}?` : people ? `¿Está disponible para ${people}?` : "¿Está disponible?";
-  return ` en 3bstays y me interesa. ${ask} Gracias.`;
-}
-
 /** El mensaje por defecto de la hoja (prototipo `contactCompose`, mismas frases). */
 export function composeInquiryMessage(title: string, f: InquiryFields): string {
-  return `${INQUIRY_GREETING}${title}${inquiryMessageTail(f)}`;
+  const dates = messageDates(f);
+  const n = f.people && f.people > 0 ? Math.floor(f.people) : 0;
+  const nights = !dates && f.nights && f.nights > 0 ? Math.floor(f.nights) : 0;
+  const stayText = dates ? ` ${dates}` : nights > 0 ? ` para ${nights} noche${nights === 1 ? "" : "s"}` : "";
+  const peopleText = n > 0 ? `${nights > 0 ? " y" : " para"} ${n} persona${n === 1 ? "" : "s"}` : "";
+  return `Hola, vi ${title} en 3btico y me interesa. ¿Está disponible${stayText}${peopleText}? Gracias.`;
 }
 
 export type InquiryField = "arrival" | "departure" | "people" | "message";
 
-/** El primer problema del borrador (en el orden de la RPC), o null si se puede enviar. */
-export function validateInquiryDraft(d: InquiryDraft, today: string): { field: InquiryField; message: string } | null {
+type InquiryProblem = { field: InquiryField; message: string };
+
+export function validateInquiryDetails(d: InquiryDetails, today: string): InquiryProblem | null {
   if (d.arrival && !d.departure) return { field: "departure", message: INQUIRY_MESSAGES.bothDates };
   if (!d.arrival && d.departure) return { field: "arrival", message: INQUIRY_MESSAGES.bothDates };
   if (d.arrival && d.departure) {
@@ -109,6 +109,12 @@ export function validateInquiryDraft(d: InquiryDraft, today: string): { field: I
     if (d.arrival < today) return { field: "arrival", message: INQUIRY_MESSAGES.arrivalPast };
   }
   if (d.people !== null && (!Number.isInteger(d.people) || d.people < 1 || d.people > INQUIRY_MAX_PEOPLE)) return { field: "people", message: INQUIRY_MESSAGES.people };
+  return null;
+}
+
+export function validateInquiryDraft(d: InquiryDraft, today: string): InquiryProblem | null {
+  const problem = validateInquiryDetails(d, today);
+  if (problem) return problem;
   const text = d.message.trim();
   if (!text) return { field: "message", message: INQUIRY_MESSAGES.messageEmpty };
   if (text.length > INQUIRY_MAX_MESSAGE) return { field: "message", message: INQUIRY_MESSAGES.messageLong };
@@ -121,6 +127,7 @@ export interface ContactDraftState {
   arrival: string | null;
   departure: string | null;
   people: number | null;
+  nights: number | null;
   message: string;
   /** El último texto redactado: mientras `message` sea igual, el mensaje sigue a fechas y personas. */
   composed: string;
@@ -135,6 +142,7 @@ export function startDraft(title: string, fields: InquiryFields = {}): ContactDr
     arrival: fields.arrival ?? null,
     departure: fields.departure ?? null,
     people: fields.people ?? null,
+    nights: fields.nights ?? null,
     message: composed,
     composed,
     edited: false,
@@ -165,10 +173,12 @@ export { firstName, initials } from "./person";
 export const CONTACT_DRAFT_TTL_MS = 30 * 60_000;
 export { contactDraftKey } from "./contact-return";
 
-/** Sin fechas: son las de la pestaña (`3bstays-fechas`, `shared/stay-dates.ts`), las mismas de Explorar, el calendario de la
+/** Sin fechas: son las de la pestaña (`3btico-fechas`, `shared/stay-dates.ts`), las mismas de Explorar, el calendario de la
  *  ficha y la hoja (ronda de Ana 2 nov, ticket 08). Un borrador guardado antes con fechas vuelve sin ellas. */
 interface StoredContactDraft {
   people: number | null;
+  /** Las noches de «Número de noches» (sin fechas); los borradores de antes no las traen. */
+  nights?: number | null;
   message: string;
   edited: boolean;
   open: boolean;
@@ -176,7 +186,7 @@ interface StoredContactDraft {
 }
 
 export function storeContactDraft(s: ContactDraftState, open: boolean, now: number): string {
-  const stored: StoredContactDraft = { people: s.people, message: s.message, edited: s.edited, open, savedAt: now };
+  const stored: StoredContactDraft = { people: s.people, nights: s.nights, message: s.message, edited: s.edited, open, savedAt: now };
   return JSON.stringify(stored);
 }
 
@@ -193,7 +203,8 @@ export function restoreContactDraft(raw: string | null, title: string, now: numb
   if (typeof v.savedAt !== "number" || now - v.savedAt > CONTACT_DRAFT_TTL_MS) return null;
   if (!(v.people === null || typeof v.people === "number")) return null;
   if (typeof v.message !== "string" || typeof v.edited !== "boolean") return null;
-  const fresh = startDraft(title, { people: v.people as number | null });
+  const nights = typeof v.nights === "number" && Number.isInteger(v.nights) && v.nights > 0 ? v.nights : null;
+  const fresh = startDraft(title, { people: v.people as number | null, nights });
   const state = v.edited ? { ...fresh, message: v.message, edited: v.message !== fresh.composed } : fresh;
   return { state, open: v.open === true };
 }

@@ -43,6 +43,9 @@ export function fakeHarness(db = new FakeDb()): SubscriptionHarness & { db: Fake
     async setAccountActive(who, active) {
       db.profiles.get(owners[who])!.isActive = active;
     },
+    async ageAirbnbReads(listingId, ms) {
+      for (const a of db.airbnbAttempts.values()) if (a.listingId === listingId) a.started -= ms;
+    },
     async reminders(listingId) {
       return db.reminders
         .filter((r) => r.listingId === listingId)
@@ -84,16 +87,12 @@ export function fakeHarness(db = new FakeDb()): SubscriptionHarness & { db: Fake
       const at = new Date(Date.now() - daysAgo * 86_400_000).toISOString();
       for (let k = 0; k < n; k++) db.views.push({ publicId, at });
     },
-    async recordTaps(publicId, n, daysAgo = 0) {
-      const at = new Date(Date.now() - daysAgo * 86_400_000).toISOString();
-      for (let k = 0; k < n; k++) db.taps.push({ publicId, at });
-    },
     async seedContacts(who, n) {
       const other = who === "owner" ? "other" : "owner";
       for (let k = 0; k < n; k++) {
         const l = db.insertListing(owners[other], { ...COMPLETE, status: "active", reviewedAt: db.now(), firstPublishedAt: db.now(), title: `Contactada ${k}` });
         const at = new Date(Date.now() - 3_600_000).toISOString();
-        db.inquiries.push({ id: db.newId(), listingId: l.id, clientId: owners[who], ownerId: owners[other], arrival: null, departure: null, people: null, message: "Hola", whatsappPhone: l.whatsappPhone, createdAt: at, updatedAt: at, ownerOpenedAt: null, source: "listing" });
+        db.inquiries.push({ id: db.newId(), listingId: l.id, clientId: owners[who], ownerId: owners[other], arrival: null, departure: null, people: null, whatsappPhone: l.whatsappPhone, createdAt: at, updatedAt: at, ownerOpenedAt: null, source: "listing" });
       }
     },
     anon: createFakeListings(db, { supabaseUrl: FAKE_SUPABASE_URL }),

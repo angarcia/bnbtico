@@ -19,7 +19,9 @@ import { createClient } from "@supabase/supabase-js";
 
 const root = new URL("../../../", import.meta.url).pathname;
 const FOTOS = join(root, "supabase/datos-de-prueba/fotos");
-const BUCKET = "listings";
+// Historia #69: se sube al bucket privado; al final, lo aprobado de las casas visibles pasa al público, como hace el worker.
+const BUCKET = "listings-privadas";
+const PUBLIC_BUCKET = "listings";
 const SIZES = [480, 800, 1600];
 const CODE = "123456";
 
@@ -57,7 +59,7 @@ const CASAS = [
     anfitrion: "keilor", estado: "active", fotos: ["fachada-playa-negra", "comun-cocina", "comun-dormitorio"],
     casa: {
       title: "Casa blanca en Playa Negra", kind: "completo", ...lista(9.66, -82.77, "704-playa-negra"),
-      capacity: 4, bedrooms: 2, bathrooms: 1, features: ["wifi", "beachfront", "kids_free"],
+      capacity: 4, bedrooms: 2, bathrooms: 1, features: ["wifi", "beachfront"],
       nightly_price_crc: 65000, accepts_monthly: true, monthly_price_crc: null,
       description: "Casa de madera pintada de blanco entre cocoteros, a pocos pasos de la arena negra. Cocina equipada y porche con hamacas. Niños pequeños gratis.",
     },
@@ -83,10 +85,11 @@ const CASAS = [
   {
     anfitrion: "yendry", estado: "active", fotos: ["fachada-habitacion-bribri", "comun-dormitorio"],
     casa: {
-      title: "Habitación en Bribrí", kind: "habitacion", bathroom_shared: true, ...lista(9.626, -82.84, "704-bribri"),
+      // Sin habitaciones desde el 2026-11-17 (feature flag `rooms` apagada, historia #62): era «Habitación en Bribrí».
+      title: "Cabina en Bribrí", kind: "completo", ...lista(9.626, -82.84, "704-bribri"),
       capacity: 2, bedrooms: 1, bathrooms: 1, features: ["wifi"],
       nightly_price_crc: 18000, accepts_monthly: true, monthly_price_crc: 280000,
-      description: "Habitación con entrada propia en una casa de madera en medio del bosque, con baño compartido. Desayuno casero bajo pedido. Acepta alquiler mensual.",
+      description: "Cabina de madera con entrada propia en medio del bosque, con su baño. Desayuno casero bajo pedido. Acepta alquiler mensual.",
     },
   },
   {
@@ -176,6 +179,23 @@ const check = (what, { error }) => {
   if (error) fail(`${what}: ${error.message}`);
 };
 
+/** Lo mismo que POST /api/fotos/sincronizar (src/server/photo-sync.ts) con la service role: copiar, anotar, borrar. */
+async function sincronizarFotos() {
+  const { data, error } = await service.rpc("photo_sync_pending");
+  check("fotos por mover", { error });
+  const buckets = { public: PUBLIC_BUCKET, private: BUCKET };
+  for (const p of data ?? []) {
+    const keys = SIZES.map((size) => `${p.path}/${size}.jpg`);
+    for (const key of keys) {
+      const { error: e } = await service.storage.from(buckets[p.from_bucket]).copy(key, key, { destinationBucket: buckets[p.to_bucket] });
+      if (e && !/already exists|duplicate/i.test(e.message)) check(`mover ${key}`, { error: e });
+    }
+    check(`anotar ${p.path}`, await service.rpc("set_photo_bucket", { p_kind: p.kind, p_id: p.id, p_bucket: p.to_bucket }));
+    await service.storage.from(buckets[p.from_bucket]).remove(keys);
+  }
+  console.log(`Fotos movidas de bucket: ${(data ?? []).length}.`);
+}
+
 /** Borra las casas (y sus fotos en Storage) de los anfitriones de prueba que dejó una ejecución anterior. */
 async function limpiar() {
   const phones = Object.values(ANFITRIONES).map((a) => a.phone);
@@ -183,8 +203,8 @@ async function limpiar() {
   const ids = (owners ?? []).map((o) => o.id);
   if (ids.length === 0) return 0;
   const { data: casas } = await service.from("listings").select("id").in("owner_id", ids);
-  const bucket = service.storage.from(BUCKET);
-  for (const { id } of casas ?? []) {
+  for (const { id } of casas ?? []) for (const b of [BUCKET, PUBLIC_BUCKET]) {
+    const bucket = service.storage.from(b);
     const names = [];
     const { data: carpetas } = await bucket.list(id, { limit: 1000 });
     for (const c of carpetas ?? []) {
@@ -221,6 +241,17 @@ select public.review_listing('${listingId}', '${decision}', '${nota.replace(/'/g
 commit;`);
 }
 
+// Rechazada: review_listing ya no rechaza (historia 27). Se siembra como quedaron los rechazos de antes: estado, motivo y
+// su línea 'listing.reject' en admin_actions (el propietario no la ve en Mis casas; Admin sí, en «Rechazados»).
+function rechazarComoAntes(adminId, listingId, nota) {
+  const n = nota.replace(/'/g, "''");
+  sql(`begin;
+select set_config('app.allow_status', 'on', true);
+update public.listings set status = 'rejected', review_note = '${n}', reviewed_at = now(), reviewed_by = '${adminId}' where id = '${listingId}';
+insert into public.admin_actions (admin_id, action, target_listing_id, reason) values ('${adminId}', 'listing.reject', '${listingId}', '${n}');
+commit;`);
+}
+
 async function main() {
   console.log(`Supabase local: ${sb.url}`);
   const borradas = await limpiar();
@@ -232,7 +263,7 @@ async function main() {
   const admin = await signIn(ADMIN);
   sql(`select public.seed_admin('${ADMIN.phone}');`);
 
-  const dir = mkdtempSync(join(tmpdir(), "3bstays-fotos-"));
+  const dir = mkdtempSync(join(tmpdir(), "3btico-fotos-"));
   const cache = {};
   const creadas = [];
   try {
@@ -258,7 +289,8 @@ async function main() {
 
       if (def.estado !== "draft") {
         check(`enviar «${def.casa.title}»`, await client.rpc("submit_listing", { p_listing: id }));
-        if (def.estado === "changes" || def.estado === "rejected") decidir(admin.id, id, def.estado === "changes" ? "changes" : "reject", def.nota);
+        if (def.estado === "changes") decidir(admin.id, id, "changes", def.nota);
+        if (def.estado === "rejected") rechazarComoAntes(admin.id, id, def.nota);
         if (def.estado === "active" || def.estado === "inactive") decidir(admin.id, id, "approve");
         if (def.estado === "inactive") check(`parar la suscripción de «${def.casa.title}»`, await client.rpc("stop_subscription", { p_listing: id }));
       }
@@ -269,6 +301,8 @@ async function main() {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+
+  await sincronizarFotos();
 
   // El cliente guarda dos casas activas en Favoritos.
   const activas = creadas.filter((c) => c.status === "active").slice(0, 2);

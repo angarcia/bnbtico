@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "./helpers/test";
+import { BUILD_FLAGS, BUILD_SEARCH_MODE, onlySearchMode } from "./helpers/flags";
 import type { CalendarHarness, Seeded } from "../contract/harness";
+import { sql } from "../db/local";
 import { postgrestHarness } from "../db/postgrest-harness";
 import { addDays, addMonths, monthTitle, openingMonth } from "../../src/domain/calendar";
 import { formatInquiryDates, longDate, longDateWithYear } from "../../src/domain/dates";
@@ -41,6 +43,10 @@ function watch(page: Page) {
   page.on("request", (req) => req.url().includes("/rest/v1/") && rest.push(req.url()));
   return { problems, rest };
 }
+
+/** Texto de una casilla libre: el número y, con precios por fecha, su precio; sin ellos, solo el número (el precio base va en
+ *  la leyenda). */
+const priced = (n: number, price: string) => (BUILD_FLAGS.datePrices ? `${n}${price}` : String(n));
 
 async function seedWithDays(title: string, draft: Record<string, unknown> = {}): Promise<Seeded> {
   const casa = await h.seed({ status: "active", draft: { title, nightlyPriceCrc: 95000, ...draft } });
@@ -107,11 +113,11 @@ test("tras hidratar: el formato del calendario del propietario (N4): ocupados so
   await expect(cell(page, on(10))).toHaveText("10");
   await expect(cell(page, on(10))).toHaveClass(/is-busy/);
   // Precio especial: solo la cifra distinta, completa y sin «₡» (revisión UX 2026-10-29, N4).
-  await expect(cell(page, on(20))).toHaveText("20150\u00a0000");
-  await expect(cell(page, on(20))).toHaveAttribute("aria-label", /disponible, ₡150\s000, precio distinto$/);
-  await expect(cell(page, on(15))).toHaveText("1595\u00a0000");
+  await expect(cell(page, on(20))).toHaveText(priced(20, "150\u00a0000"));
+  await expect(cell(page, on(20))).toHaveAttribute("aria-label", BUILD_FLAGS.datePrices ? /disponible, ₡150\s000, precio distinto$/ : /, disponible$/);
+  await expect(cell(page, on(15))).toHaveText(priced(15, "95\u00a0000"));
   expect(Math.round((await cell(page, on(15)).boundingBox())!.height)).toBe(92);
-  await expect(section(page).locator(".month-legend")).toHaveText("DisponibleOcupado");
+  await expect(section(page).locator(".month-legend")).toHaveText(BUILD_FLAGS.datePrices ? "DisponibleOcupado" : "DisponibleOcupado₡95\u00a0000 / noche");
   await expect(section(page).getByText("★")).toHaveCount(0);
   expect(await boxHeight(page), "en otro mes, el mismo alto").toBe(before);
   await section(page).evaluate((el) => el.scrollIntoView({ block: "center" }));
@@ -119,10 +125,10 @@ test("tras hidratar: el formato del calendario del propietario (N4): ocupados so
 
   // La moneda de la página manda también en el calendario.
   await page.evaluate(() => {
-    localStorage.setItem("3bstays_currency", "USD");
-    dispatchEvent(new StorageEvent("storage", { key: "3bstays_currency" }));
+    localStorage.setItem("3btico_currency", "USD");
+    dispatchEvent(new StorageEvent("storage", { key: "3btico_currency" }));
   });
-  await expect(cell(page, on(20))).toHaveText(`20${formatUSD(150000, 510)}`);
+  await expect(cell(page, on(20))).toHaveText(priced(20, formatUSD(150000, 510)));
   expect(await boxHeight(page), "en dólares, el mismo alto").toBe(before);
 
   expect(seen.rest, "ni la hidratación ni el calendario piden datos").toEqual([]);
@@ -157,8 +163,8 @@ test("con alquiler mensual a negociar, el calendario sigue siendo por noches con
   await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
   await toNextMonth(page);
   await expect(cell(page, on(10))).toHaveClass(/is-busy/);
-  await expect(cell(page, on(20))).toHaveText("20150\u00a0000");
-  await expect(cell(page, on(15))).toHaveText("1595\u00a0000");
+  await expect(cell(page, on(20))).toHaveText(priced(20, "150\u00a0000"));
+  await expect(cell(page, on(15))).toHaveText(priced(15, "95\u00a0000"));
 });
 
 test("casa cerrada a consultas: «Calendario no disponible» y cuándo vuelve, ya en el HTML y sin rejilla", async ({ page }) => {
@@ -189,7 +195,7 @@ test("ficha dentro de la SPA: pide los días una vez y muestra el calendario", a
   await expect(grid(page, opening())).toBeVisible();
   await toNextMonth(page);
   await expect(cell(page, on(11))).toHaveClass(/is-busy/);
-  await expect(cell(page, on(20))).toHaveText("20150\u00a0000");
+  await expect(cell(page, on(20))).toHaveText(priced(20, "150\u00a0000"));
   expect(days).toHaveLength(1);
 });
 
@@ -215,7 +221,7 @@ test("ficha dentro de la SPA: si fallan los días, la ficha se ve sin «Disponib
 
 // ---------- Ronda de Ana del 2 nov, ticket 08: el calendario de la ficha elige llegada y salida ----------
 
-const FECHAS = "3bstays-fechas";
+const FECHAS = "3btico-fechas";
 const FX = 510;
 const stored = (page: Page) => page.evaluate((k) => sessionStorage.getItem(k), FECHAS);
 const total = (page: Page) => section(page).getByTestId("stay-total");
@@ -258,7 +264,7 @@ test("elegir llegada y salida: extremos y banda de «¿Cuándo?», total bajo el
   await expect(cell(page, on(17))).not.toHaveClass(/in-range|range-end/);
   expect(JSON.parse((await stored(page))!)).toEqual({ llegada: on(13), salida: on(16) });
   await expect(page.getByTestId("main-price")).toHaveText("≈ ₡285 000 / 3 noches");
-  await expect(cell(page, on(14))).toHaveAttribute("aria-label", `${longDateWithYear(on(14))}, disponible, ₡95 000`);
+  await expect(cell(page, on(14))).toHaveAttribute("aria-label", `${longDateWithYear(on(14))}, disponible${BUILD_FLAGS.datePrices ? ", ₡95 000" : ""}`);
   expect(await boxHeight(page), "con fechas y total, la caja mide lo mismo").toBe(before);
   expect(await barHeight(page), "con fechas, la barra mide lo mismo").toBe(bar);
   expect(await section(page).evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
@@ -481,6 +487,7 @@ test("ficha y hoja comparten fechas y total: lo elegido en una está en la otra;
 });
 
 test("la hoja no envía mientras se leen los días (ficha de la SPA con fechas): «Continuar» bloqueado hasta que llegan", async ({ page }) => {
+  onlySearchMode("dates");
   const casa = await seedWithDays("Casa Dias Cargando");
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
@@ -499,4 +506,41 @@ test("la hoja no envía mientras se leen los días (ficha de la SPA con fechas):
   release();
   await expect(sheet.getByRole("button", { name: "Continuar" })).toBeEnabled();
   await expect(sheet.getByTestId("stay-total")).toHaveText(line(3, 285_000, on(13), on(16)));
+});
+
+// Issue #13: PostgREST corta en 200 filas; con 366 días excepcionales, una noche ocupada después de la fila 200 sigue
+// ocupada en el HTML del worker, en la ficha, en la hoja de contacto y en Explorar.
+test("366 días excepcionales: la noche ocupada después de la fila 200 se respeta en el HTML, la ficha, la hoja y Explorar", async ({ page }) => {
+  const casa = await h.seed({ status: "active", draft: { title: "Casa Año Completo", nightlyPriceCrc: 95000 } });
+  // Toda la ventana con precio especial; las noches 250 y 251 (filas 251 y 252), ocupadas.
+  sql(`insert into public.listing_days (listing_id, day, available, special_price_crc)
+    select '${casa.id}', public.costa_rica_today() + i, i not in (250, 251), 120000 from generate_series(0, 365) i`);
+  const a = addDays(today(), 249);
+  const b = addDays(today(), 252);
+
+  const html = await (await page.request.get(`/casa/${casa.publicId}`)).text();
+  const ssr = JSON.parse(html.match(/<script type="application\/json" id="ssr-data">([\s\S]*?)<\/script>/)![1]!) as { days: { day: string; available: boolean; specialPriceCrc: number | null }[] };
+  expect(ssr.days).toHaveLength(366);
+  expect(ssr.days[250]).toEqual({ day: addDays(today(), 250), available: false, specialPriceCrc: 120000 });
+  expect(ssr.days[365]).toEqual({ day: addDays(today(), 365), available: true, specialPriceCrc: 120000 });
+
+  await withDates(page, a, b);
+  const seen = watch(page);
+  await page.goto(`/casa/${casa.publicId}`);
+  await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
+  await expect(total(page)).toHaveText("Hay noches ocupadas entre esas fechas.");
+  await contact(page).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByTestId("stay-total")).toHaveText("Hay noches ocupadas entre esas fechas.");
+  await expect(sheet.getByRole("button", { name: "Continuar" })).toBeDisabled();
+  expect(seen.problems, seen.problems.join("\n")).toEqual([]);
+
+  // Explorar filtra por esas fechas solo con la búsqueda por fechas encendida (feature flags).
+  if (BUILD_SEARCH_MODE !== "dates") return;
+  const card = page.getByRole("link", { name: /Casa Año Completo/ });
+  await page.goto(`/explorar?llegada=${a}&salida=${b}`);
+  await expect(page.getByTestId("results-count")).toHaveText(/^\d+ casas? · /); // resultados ya cargados
+  await expect(card).toHaveCount(0);
+  await page.goto(`/explorar?llegada=${addDays(today(), 300)}&salida=${addDays(today(), 303)}`);
+  await expect(card.first()).toBeVisible();
 });

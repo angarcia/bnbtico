@@ -15,6 +15,7 @@ export class DomainError extends Error {
 }
 
 export const GENERIC_MESSAGE = "Algo salió mal. Intente de nuevo en un momento.";
+export const OFFLINE_MESSAGE = "Sin conexión. Revise su internet e intente de nuevo.";
 /** Turnstile no dio token o la protección de bots de Supabase Auth lo rechazó. */
 export const CAPTCHA_FAILED = "No pudimos comprobar que usted es una persona. Recargue la página e intente de nuevo.";
 
@@ -47,9 +48,9 @@ const BY_CODE: Record<string, [DomainErrorKind, string]> = {
   mfa_verification_failed: ["validation", "Ese código no es correcto o caducó."],
   mfa_challenge_expired: ["validation", "Ese código no es correcto o caducó."],
   mfa_factor_not_found: ["conflict", "Su app de autenticación ya no está vinculada. Vuelva a abrir esta pantalla para vincularla."],
-  mfa_totp_enroll_not_enabled: ["unknown", "El segundo código no está disponible ahora. Escríbale a 3bstays por WhatsApp."],
-  mfa_totp_verify_not_enabled: ["unknown", "El segundo código no está disponible ahora. Escríbale a 3bstays por WhatsApp."],
-  too_many_enrolled_mfa_factors: ["unknown", "El segundo código no está disponible ahora. Escríbale a 3bstays por WhatsApp."],
+  mfa_totp_enroll_not_enabled: ["unknown", "El segundo código no está disponible ahora. Escríbale a 3btico por WhatsApp."],
+  mfa_totp_verify_not_enabled: ["unknown", "El segundo código no está disponible ahora. Escríbale a 3btico por WhatsApp."],
+  too_many_enrolled_mfa_factors: ["unknown", "El segundo código no está disponible ahora. Escríbale a 3btico por WhatsApp."],
 };
 
 type RawError = { code?: unknown; message?: unknown; name?: unknown };
@@ -70,7 +71,7 @@ export function toDomainError(error: unknown): DomainError {
   const known = BY_CODE[code];
   if (known) return new DomainError(known[1], known[0]);
   if (e.name === "TypeError" || e.name === "AuthRetryableFetchError" || /fetch failed|failed to fetch|network|load failed/i.test(message)) {
-    return new DomainError("Sin conexión. Revise su internet e intente de nuevo.", "network");
+    return new DomainError(OFFLINE_MESSAGE, "network");
   }
   return new DomainError(GENERIC_MESSAGE, "unknown");
 }

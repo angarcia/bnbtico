@@ -56,16 +56,27 @@ test("Mis casas: la etiqueta sobre la foto, barra de estados y acciones por tarj
   await expect(cocles.getByTestId("card-label")).toHaveText("Activa");
   await expect(cocles.getByTestId("card-zone")).toHaveText("Cocles");
   await expect(cocles).not.toContainText("₡");
-  const share = cocles.getByRole("button", { name: "Compartir ficha" });
-  await expect(share).toHaveClass(/btn-primary/); // icono y texto verdes; el dorado se conserva para pagos
-  await expect(share).toHaveText("Compartir");
+  // Historia #95: Compartir (icono) arriba a la derecha y Calendario y Consultas abajo a la derecha, sobre la foto; sin fila
+  // de acciones debajo.
+  const photo = cocles.locator(".house-photo");
+  const share = photo.getByRole("button", { name: "Compartir casa" });
   await expect(share).toHaveAttribute("data-share-url", new RegExp(`/casa/${active.publicId}$`));
-  await expect(cocles.getByRole("link", { name: "Calendario" })).toHaveAttribute("href", `/propietario/calendario?casa=${active.id}`);
-  await expect(cocles.getByRole("link", { name: "Consultas", exact: true })).toHaveAttribute("href", `/propietario/actividad?casa=${active.id}`);
+  await expect(photo.getByRole("link", { name: "Calendario" })).toHaveAttribute("href", `/propietario/calendario?casa=${active.id}`);
+  await expect(photo.getByRole("link", { name: "Consultas", exact: true })).toHaveAttribute("href", `/propietario/actividad?casa=${active.id}`);
+  const rect = async (x: ReturnType<Page["locator"]>) => (await x.boundingBox())!;
+  const [p, s, cal, chat, tag] = await Promise.all([rect(photo), rect(share), rect(photo.getByRole("link", { name: "Calendario" })), rect(photo.getByRole("link", { name: "Consultas", exact: true })), rect(cocles.getByTestId("card-label"))]);
+  for (const b of [s, cal, chat]) expect([b.width, b.height]).toEqual([44, 44]);
+  expect(s.y - p.y).toBeLessThan(20); // arriba
+  expect(p.x + p.width - (s.x + s.width)).toBeLessThan(20); // a la derecha
+  expect(p.y + p.height - (cal.y + cal.height)).toBeLessThan(20); // abajo
+  expect(cal.x + cal.width).toBeLessThanOrEqual(chat.x); // Calendario a la izquierda de Consultas
+  expect(tag.x - p.x).toBeLessThan(20); // el estado, arriba a la izquierda
+  expect(tag.y - p.y).toBeLessThan(20);
+  await expect(cocles.locator(".house-actions")).toHaveCount(0);
 
   const cambios = card(page, "Cabina con cambios");
   await expect(cambios.getByTestId("card-label")).toHaveText("Cambios pedidos");
-  await expect(cambios.getByText("Nota de 3bstays: Faltan fotos del baño.")).toHaveClass(/note-arena/);
+  await expect(cambios.getByText("Nota de 3btico: Faltan fotos del baño.")).toHaveClass(/note-solid/);
   await expect(cambios.getByRole("link", { name: "Corregir y reenviar" })).toHaveClass(/btn-primary/);
   await expect(cambios.getByRole("link", { name: "Corregir y reenviar" })).toHaveAttribute("href", `/propietario/publicar/${changes.id}/1`);
 
@@ -77,21 +88,21 @@ test("Mis casas: la etiqueta sobre la foto, barra de estados y acciones por tarj
   const borrador = card(page, "Borrador nuevo");
   await expect(borrador.getByTestId("card-label")).toHaveText("Borrador");
   const seguir = borrador.getByRole("link", { name: "Seguir publicando" });
-  await expect(seguir).toHaveClass(/btn-ghost/);
+  await expect(seguir).toHaveClass(/btn-secondary/);
   await expect(seguir).toHaveAttribute("href", `/propietario/publicar/${draft.id}/${resumeStep((await h.owner("owner").getOwn(draft.id))!)}`);
   await expect(borrador.getByRole("button", { name: "Descartar" })).toBeVisible();
 
   // Como mucho un botón relleno (verde o, si es dinero, ocre) por tarjeta.
   for (const article of await page.getByRole("article").all()) expect(await article.locator(".btn-primary, .btn-sun").count()).toBeLessThanOrEqual(1);
   // La primera foto se pide enseguida; las demás, al acercarse. Foto 3:2 a todo el ancho de su tarjeta;
-  // desde el 2026-11-06, tarjetas y barra de estados comparten 16 px de margen a cada lado de la pantalla.
+  // En móvil, las tarjetas llegan a ambos bordes de la pantalla.
   const photos = page.locator("article .house-photo");
   await expect(photos.first().locator("img")).toHaveAttribute("loading", "eager");
   await expect(page.locator("article .house-photo img").nth(1)).toHaveAttribute("loading", "lazy");
   const box = (await photos.first().boundingBox())!;
   expect(Math.abs(box.width / box.height - 3 / 2)).toBeLessThan(0.02);
-  expect(Math.abs(box.x - 16)).toBeLessThanOrEqual(1);
-  expect(Math.abs(box.width - (page.viewportSize()!.width - 32))).toBeLessThanOrEqual(1);
+  expect(Math.abs(box.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(box.x + box.width - page.viewportSize()!.width)).toBeLessThanOrEqual(1);
 
   await page.waitForTimeout(1500); // la caché se guarda en IndexedDB con un pequeño retraso
   await page.route("**/rest/v1/**", (route) => route.abort());
@@ -102,7 +113,7 @@ test("Mis casas: la etiqueta sobre la foto, barra de estados y acciones por tarj
 
 // Revisión de Ana: toda la tarjeta abre el detalle (enlace estirado del título); sus botones siguen haciendo lo suyo y
 // arrastrar sobre una tarjeta desplaza la lista.
-test("Mis casas: tocar la foto o el nombre abre el detalle; «Compartir ficha», «Calendario» y «Seguir publicando» siguen; arrastrar desplaza", async ({ page }) => {
+test("Mis casas: tocar la foto o el nombre abre el detalle; «Compartir casa», «Calendario» y «Seguir publicando» siguen; arrastrar desplaza", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.addInitScript(() => {
     const w = window as unknown as { shared: unknown[] };
@@ -126,15 +137,15 @@ test("Mis casas: tocar la foto o el nombre abre el detalle; «Compartir ficha»,
   await expect(page).toHaveURL(new RegExp(`/propietario/casas/${active.id}$`));
   await page.goBack();
 
-  await card(page, "Casa Cocles").getByRole("button", { name: "Compartir ficha" }).click();
+  await card(page, "Casa Cocles").getByRole("button", { name: "Compartir casa" }).click();
   await expect(page).toHaveURL(/\/propietario\/casas$/);
   expect(await page.evaluate(() => (window as unknown as { shared: { url: string }[] }).shared)).toEqual([expect.objectContaining({ url: `http://${HOST}/casa/${active.publicId}` })]);
-  const shareBeforeCopy = (await card(page, "Casa Cocles").getByRole("button", { name: "Compartir ficha" }).boundingBox())!;
+  const shareBeforeCopy = (await card(page, "Casa Cocles").getByRole("button", { name: "Compartir casa" }).boundingBox())!;
   await page.evaluate(() => {
     Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => undefined } });
   });
-  await card(page, "Casa Cocles").getByRole("button", { name: "Compartir ficha" }).click();
+  await card(page, "Casa Cocles").getByRole("button", { name: "Compartir casa" }).click();
   const copiedButton = card(page, "Casa Cocles").getByRole("button", { name: "Enlace copiado" });
   await expect(copiedButton).toBeVisible();
   const shareAfterCopy = (await copiedButton.boundingBox())!;
@@ -171,25 +182,68 @@ test("Mis casas: tocar la foto o el nombre abre el detalle; «Compartir ficha»,
   await expect(page).toHaveURL(/\/propietario\/casas$/);
 });
 
-test("visitas, toques y consultas de 30 días en el detalle de la casa, bajo la portada", async ({ page }) => {
+test("visitas y consultas de 30 días en el detalle de la casa, bajo la portada", async ({ page }) => {
   await page.goto(`/propietario/casas/${active.id}`);
-  // Revisión UX 2026-10-29 (C1): las tres cifras, en una tarjeta bajo la portada (salieron de Consultas).
+  // Revisión UX 2026-10-29 (C1): las cifras, en una tarjeta bajo la portada (salieron de Consultas). Desde el 2026-11-20
+  // (unificar estadísticas) son dos: visitas y consultas; los toques en WhatsApp ya no se enseñan.
   const stats = page.getByTestId("listing-stats");
-  await expect(stats).toHaveText(/Últimos 30 días\s*0\s*visitas\s*0\s*toques en WhatsApp\s*0\s*consultas/);
+  await expect(stats).toHaveText(/^Últimos 30 días\s*0\s*visitas\s*0\s*consultas$/);
   expect((await stats.boundingBox())!.y).toBeGreaterThan((await page.locator(".detail-photo").boundingBox())!.y);
   expect((await stats.boundingBox())!.y).toBeLessThan((await page.getByTestId("field-rows").boundingBox())!.y);
-  expect((await stats.boundingBox())!.height).toBeGreaterThanOrEqual(130);
-  expect((await stats.boundingBox())!.height).toBeLessThanOrEqual(150);
+  // Compacta también en el teléfono (historia #92): la altura de escritorio, 88 px.
+  expect((await stats.boundingBox())!.height).toBeGreaterThanOrEqual(84);
+  expect((await stats.boundingBox())!.height).toBeLessThanOrEqual(100);
   await h.recordViews(active.publicId, 4);
   await h.recordViews(active.publicId, 2, 45);
-  await h.inquiries("other").create(active.publicId, { arrival: null, departure: null, people: null, message: "Hola, ¿está libre?" });
-  await page.goto("/robots.txt");
-  await page.evaluate(() => new Promise<void>((resolve) => {
-    const req = indexedDB.deleteDatabase("3bstays");
-    req.onsuccess = req.onerror = req.onblocked = () => resolve();
-  }));
+  const first = await h.inquiries("other").create(active.publicId, { arrival: null, departure: null, people: null });
+  // El mismo cliente antes de 7 días renueva la consulta: sigue siendo una.
+  await h.inquiries("other").create(active.publicId, { arrival: null, departure: null, people: 2 });
+  const fresh = async () => {
+    await page.goto("/robots.txt");
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      const req = indexedDB.deleteDatabase("3btico");
+      req.onsuccess = req.onerror = req.onblocked = () => resolve();
+    }));
+    await page.goto(`/propietario/casas/${active.id}`);
+  };
+  await fresh();
+  await expect(page.getByTestId("listing-stats")).toHaveText(/^Últimos 30 días\s*4\s*visitas\s*1\s*consulta$/);
+  // Pasados 7 días, otra consulta: dos.
+  await h.backdateInquiry(first.inquiryId, 8);
+  await h.inquiries("other").create(active.publicId, { arrival: null, departure: null, people: null });
+  await fresh();
+  await expect(page.getByTestId("listing-stats")).toHaveText(/^Últimos 30 días\s*4\s*visitas\s*2\s*consultas$/);
+  // En escritorio, la misma tarjeta con las dos cifras.
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/propietario/casas/${active.id}`);
-  await expect(page.getByTestId("listing-stats")).toHaveText(/4\s*visitas\s*0\s*toques en WhatsApp\s*1\s*consulta/);
+  await expect(page.getByTestId("listing-stats")).toHaveText(/^Últimos 30 días\s*4\s*visitas\s*2\s*consultas$/);
+  await expect(page.getByTestId("listing-stats")).not.toContainText("WhatsApp");
+});
+
+// Revisión de escritorio 2026-11-13, tanda 4 (A8): «Añadir casa» con texto en escritorio. Desde la historia #95, Calendario y
+// Consultas son iconos sobre la foto también en escritorio, con su nombre accesible.
+test("Mis casas en escritorio: «Añadir casa» con texto, las herramientas sobre la foto con su nombre y la foto 4:3", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/propietario/casas");
+  const add = page.getByRole("link", { name: "Nueva casa" });
+  // El texto está en el DOM (historia 07, paso 5: antes con `content:`), y el nombre accesible sigue siendo «Nueva casa».
+  await expect(add.getByText("Añadir casa", { exact: true })).toBeVisible();
+  const tool = page.locator(".house-photo .house-tool").first();
+  await expect(tool).toBeVisible();
+  await expect(tool).toHaveAttribute("aria-label", "Calendario");
+  const photo = (await page.locator(".house-list .house-photo").first().boundingBox())!;
+  expect(Math.abs(photo.width / photo.height - 4 / 3)).toBeLessThan(0.02);
+});
+
+// Revisión de escritorio 2026-11-13, A1: en escritorio «Ver ficha» va en la cabecera; flotando tapaba la fila que se edita.
+test("detalle en escritorio: «Ver ficha» en la cabecera de la casa, sin flotar", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/propietario/casas/${active.id}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Casa Cocles" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ver ficha", exact: true })).toHaveCount(1);
+  const ver = page.locator("header.header-flow").getByRole("link", { name: "Ver ficha", exact: true });
+  await expect(ver).toHaveAttribute("href", `/casa/${active.publicId}`);
+  expect(await ver.evaluate((el) => getComputedStyle(el).position)).not.toBe("fixed");
 });
 
 test("detalle: «Ver ficha» es una tarjeta flotante clara abajo con el aspecto de «Mapa», fuera de la cabecera y sin tapar el final", async ({ page }) => {
@@ -226,7 +280,10 @@ test("detalle: «Ver ficha» es una tarjeta flotante clara abajo con el aspecto 
   expect(Math.abs(icon.y + icon.height / 2 - (box.y + box.height / 2))).toBeLessThan(1);
   // Abajo y centrado.
   const vp = page.viewportSize()!;
-  expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThan(2);
+  await expect.poll(() => ver.evaluate((el) => {
+    const { left, right } = el.getBoundingClientRect();
+    return Math.abs((left + right - document.documentElement.clientWidth) / 2);
+  })).toBeLessThan(2);
   expect(vp.height - (box.y + box.height)).toBe(12);
   // Al final de la pantalla lo último queda por encima del botón, con aire.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -274,7 +331,7 @@ test("detalle: compartir con la hoja nativa y, si no la hay, copiar el enlace", 
   // Una casa que no está activa no se comparte: su enlace no funcionaría, y la fila no sale (revisión UX 2026-10-29, A4).
   await page.goto(`/propietario/casas/${review.id}`);
   await expect(page.getByText("La estamos revisando")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Compartir ficha/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Compartir (ficha|casa)/ })).toHaveCount(0);
   await expect(page.getByRole("switch")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Editar la ficha/ })).toHaveCount(0);
 });
@@ -300,7 +357,7 @@ test("«Pausar la casa» responde al instante desde el Calendario y vuelve atrá
   release();
   await expect.poll(async () => (await h.anon.getPublic(active.publicId))?.available).toBe(false);
   await page.unroute("**/rest/v1/rpc/set_listing_available");
-  // La misma etiqueta en el detalle y en Mis casas: «Pausada», con el color de «Inactiva», no «Pausada por 3bstays» (ticket 04 de la ronda del 2 nov).
+  // La misma etiqueta en el detalle y en Mis casas: «Pausada», con el color de «Inactiva», no «Pausada por 3btico» (ticket 04 de la ronda del 2 nov).
   await page.goto(`/propietario/casas/${active.id}`);
   await expect(page.locator(".detail-photo .state")).toHaveText("Pausada");
   await page.goto("/propietario/casas");
@@ -344,7 +401,8 @@ test("descartar un borrador nunca enviado, desde Mis casas y desde el detalle: l
   await expect(sheet.getByRole("heading", { name: "¿Descartar este borrador?" })).toBeVisible();
   await expect(sheet).toContainText("No se puede deshacer.");
   await expect(sheet.getByRole("button")).toHaveText(["Descartar", "Cancelar"]);
-  await expect(sheet.getByRole("button", { name: "Descartar" })).toHaveClass(/btn-outline-bad/);
+  await expect(sheet.getByRole("button", { name: "Descartar" })).toHaveClass(/btn-danger/);
+  await expect(sheet.getByRole("button", { name: "Cancelar" })).toHaveClass(/btn-secondary/);
   await sheet.getByRole("button", { name: "Cancelar" }).click();
   await expect(sheet).toHaveCount(0);
   await expect(discardCard).toBeFocused();
@@ -410,8 +468,8 @@ test("Mis casas: los accesos filtran la casa correcta y el contador excluye las 
   await h.reset();
   const a = await h.seed({ status: "active", draft: { title: "Casa del Caribe" } });
   const b = await h.seed({ status: "active", draft: { title: "Cabina del bosque" } });
-  await h.inquiries("other").create(a.publicId, { arrival: null, departure: null, people: 2, message: "Consulta de la casa del Caribe" });
-  const read = await h.inquiries("other").create(b.publicId, { arrival: null, departure: null, people: 2, message: "Consulta ya abierta del bosque" });
+  const unread = await h.inquiries("other").create(a.publicId, { arrival: null, departure: null, people: 2 });
+  const read = await h.inquiries("other").create(b.publicId, { arrival: null, departure: null, people: 2 });
   await h.inquiries("owner").markOpened(read.inquiryId);
   await page.goto("/propietario/casas");
   const aCard = card(page, "Casa del Caribe");
@@ -426,21 +484,22 @@ test("Mis casas: los accesos filtran la casa correcta y el contador excluye las 
     const calendar = (await aCard.getByRole("link", { name: "Calendario", exact: true }).boundingBox())!;
     const inquiries = (await aInquiries.boundingBox())!;
     expect(Math.min(calendar.width, calendar.height, inquiries.width, inquiries.height)).toBeGreaterThanOrEqual(44);
-    expect(inquiries.x - calendar.x - calendar.width).toBeGreaterThanOrEqual(16);
+    expect(inquiries.x - calendar.x - calendar.width).toBeGreaterThanOrEqual(8); // sobre la foto, 8 px entre ellos (historia #95)
     const summary = (await page.locator(".tiles-row").boundingBox())!;
     const house = (await aCard.boundingBox())!;
     expect(summary.x).toBeCloseTo(house.x, 0);
     expect(summary.x + summary.width).toBeCloseTo(house.x + house.width, 0);
-    expect(house.x).toBe(16);
+    expect(house.x).toBeCloseTo(0, 0);
+    expect(house.x + house.width).toBeCloseTo(viewport.width, 0);
     const calendarDrawing = await aCard.getByRole("link", { name: "Calendario", exact: true }).locator("svg").boundingBox();
     const inquiriesDrawing = await aInquiries.locator("svg").boundingBox();
-    expect(Math.min(calendarDrawing!.width, calendarDrawing!.height, inquiriesDrawing!.width, inquiriesDrawing!.height)).toBeGreaterThanOrEqual(28);
+    expect(Math.min(calendarDrawing!.width, calendarDrawing!.height, inquiriesDrawing!.width, inquiriesDrawing!.height)).toBeGreaterThanOrEqual(22); // iconos de 22 px sobre la foto (historia #95)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
   }
   await aInquiries.click();
   await expect(page).toHaveURL("/propietario/actividad?casa=" + a.id);
   await expect(page.getByRole("article")).toHaveCount(1);
-  await expect(page.getByRole("article")).toContainText("Consulta de la casa del Caribe");
+  await expect(page.getByRole("article")).toHaveAttribute("aria-labelledby", `inquiry-${unread.inquiryId}`);
   // Ver la tarjeta desde el acceso de Mis casas baja el contador sin abrir WhatsApp.
   await expect.poll(async () => (await h.inquiries("owner").listForOwner()).find((i) => i.publicId === a.publicId)?.openedAt ?? null).not.toBeNull();
   await page.goto("/propietario/casas");

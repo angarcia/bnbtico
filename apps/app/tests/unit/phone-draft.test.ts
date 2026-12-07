@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { localPort } from "../../src/client/publish/local-port";
-import { clearPhoneDraft, readFullPhoneDraft, readPhoneDraft, writePhoneDraft } from "../../src/client/publish/phone-draft";
+import { localPort } from "../../src/client/propietario/publicar/local-port";
+import { clearPhoneDraft, readFullPhoneDraft, readPhoneDraft, writePhoneDraft } from "../../src/client/propietario/publicar/phone-draft";
 import { memoryStore, type KeyValueStore } from "../../src/data/storage";
 import { emptyDraft } from "../../src/domain/listing";
 import { PUBLISH_DRAFT_KEY, PUBLISH_STEP1_KEY, PUBLISH_STEP1_TTL_MS, storeLocalDraft, storeStep1 } from "../../src/domain/publish-return";
@@ -29,8 +29,8 @@ describe("acceso al borrador del teléfono", () => {
     storage.setItem(PUBLISH_STEP1_KEY, storeStep1("habitacion", NOW));
     storage.setItem("otra-clave", "conservar");
     writePhoneDraft(draft);
-    expect(PUBLISH_DRAFT_KEY).toBe("3bstays-publicar-borrador");
-    expect(PUBLISH_STEP1_KEY).toBe("3bstays-publicar-paso1");
+    expect(PUBLISH_DRAFT_KEY).toBe("3btico-publicar-borrador");
+    expect(PUBLISH_STEP1_KEY).toBe("3btico-publicar-paso1");
     expect(storage.getItem(PUBLISH_DRAFT_KEY)).toBe(storeLocalDraft(draft, NOW));
     expect(storage.getItem(PUBLISH_STEP1_KEY)).toBeNull();
     expect(storage.getItem("otra-clave")).toBe("conservar");
