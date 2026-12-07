@@ -28,7 +28,7 @@ function Bar({ navigate, next }: { navigate?: Navigate; next?: string }) {
   const all = tabsFor({ session, isAdmin: false, listingsCount: session ? ownListingsHint() : 0, desktop: true });
   // Como en TabsFrame: sin «3Btico» ni la pestaña de Ingresar, y Consultas como icono junto a la moneda.
   const inquiries = all.some((t) => t.badge === "inquiries");
-  const tabs = all.filter(({ to, badge }) => to !== "/que-es-3bstays" && badge !== "inquiries" && (session || to !== "/cuenta"));
+  const tabs = all.filter(({ to, badge }) => to !== "/que-es-3btico" && badge !== "inquiries" && (session || to !== "/cuenta"));
   const go = (href: string) =>
     navigate
       ? (e: MouseEvent) => {

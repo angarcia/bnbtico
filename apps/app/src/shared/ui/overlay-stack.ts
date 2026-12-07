@@ -7,7 +7,7 @@
 // - Al cerrarse, el foco vuelve a quien la abrió después de quitar `inert` (en una microtarea, cuando la pila ya se asentó:
 //   si se cierran dos a la vez, al que abrió la de más abajo). Solo si el foco se quedó sin dueño (en `body`): si la pantalla
 //   ya enfocó otra cosa, se respeta.
-// - Atrás (D9): las que lo piden añaden una entrada al historial (`3bstaysCapa`: cuántas hay abiertas). Atrás pide cerrar
+// - Atrás (D9): las que lo piden añaden una entrada al historial (`3bticoCapa`: cuántas hay abiertas). Atrás pide cerrar
 //   la de arriba; si no se puede cerrar (ocupada, o pregunta «¿Descartar los cambios?»), la entrada se repone. Al cerrarse por
 //   otra vía, la entrada se quita con history.back() si sigue arriba (si la app ya navegó, se deja).
 export type CloseReason = "escape" | "backdrop" | "button" | "back";
@@ -27,7 +27,7 @@ interface Open extends OverlayEntry {
   depth: number;
 }
 
-const KEY = "3bstaysCapa";
+const KEY = "3bticoCapa";
 export const FOCUSABLE =
   'a[href],button:not(:disabled),input:not(:disabled):not([type=hidden]),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])';
 

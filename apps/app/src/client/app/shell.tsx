@@ -194,19 +194,20 @@ const routeTree = rootRoute.addChildren([
     path: "/",
     beforeLoad: async () => {
       const session = await currentSession();
-      throw redirect({ to: session || isDesktop() ? "/explorar" : "/que-es-3bstays", replace: true });
+      throw redirect({ to: session || isDesktop() ? "/explorar" : "/que-es-3btico", replace: true });
     },
   }),
   // Catálogo de componentes (paso 5 de la estructura del frontend): solo local y pruebas; en producción, 404 del worker.
   createRoute({ getParentRoute: () => rootRoute, path: "/_componentes", component: lazyRouteComponent(() => import("../componentes/componentes"), "ComponentesScreen") }),
   // Inicio pasó a Mis casas y Mis consultas a Actividad: los enlaces ya enviados siguen funcionando.
+  createRoute({ getParentRoute: () => rootRoute, path: "/que-es-3bstays", beforeLoad: () => { throw redirect({ to: "/que-es-3btico", replace: true }); } }),
   createRoute({ getParentRoute: () => rootRoute, path: "/propietario", beforeLoad: () => { throw redirect({ to: "/propietario/casas", replace: true }); } }),
   createRoute({ getParentRoute: () => rootRoute, path: "/propietario/consultas", beforeLoad: () => { throw redirect({ to: "/propietario/actividad", replace: true }); } }),
   tabs.addChildren([
     createRoute({
       getParentRoute: () => tabs,
-      path: "/que-es-3bstays",
-      component: lazyRouteComponent(() => import("../explorar/que-es-3bstays"), "QueEs3bstaysScreen"),
+      path: "/que-es-3btico",
+      component: lazyRouteComponent(() => import("../explorar/que-es-3btico"), "QueEs3bticoScreen"),
     }),
     createRoute({ getParentRoute: () => tabs, path: "/explorar", validateSearch: exploreSearch, component: ExplorarScreen }),
     createRoute({ getParentRoute: () => tabs, path: "/explorar/filtros", validateSearch: exploreSearch, component: lazyRouteComponent(() => import("../explorar/filtros"), "FiltrosScreen") }),

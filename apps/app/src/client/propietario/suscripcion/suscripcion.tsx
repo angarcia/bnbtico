@@ -155,7 +155,7 @@ function HouseCard({ hb, today, userId, hasMethod, target, onAction }: { hb: Hou
   const [confirming, setConfirming] = useState(false);
   const change = useStopResume(userId, house, hasMethod);
   const ref = useFocusWhenTarget(target);
-  // Bloqueada por 3bstays: la suscripción está parada; no hay nada que pagar, parar ni reactivar.
+  // Bloqueada por 3btico: la suscripción está parada; no hay nada que pagar, parar ni reactivar.
   const blocked = sub.hold === "blocked";
   const label = blocked ? holdLabel("blocked", "row") : statusLabel(sub.status);
   // «Pendiente de pago» ya lo dice la etiqueta: la línea solo sale cuando añade algo.

@@ -3,5 +3,5 @@
 // de nombres (`import * as X_COPY`). Mensajes completos; los datos, como parámetros con nombre.
 
 export const back = "Volver";
-export const home = "3bstays, inicio";
-export const logo = "3bstays";
+export const home = "3btico, inicio";
+export const logo = "3btico";

@@ -73,7 +73,7 @@ describe("migración owner_activity", () => {
     expect((await anonClient().rpc("owner_listing_stats", { p_listing: active.id })).error?.code).toBe("42501");
   });
 
-  it("las consultas creadas por 3bstays (source support) también cuentan", async () => {
+  it("las consultas creadas por 3btico (source support) también cuentan", async () => {
     const ownerId = (await owner.auth.getUser()).data.user!.id;
     const otherId = (await other.auth.getUser()).data.user!.id;
     const row = { listing_id: active.id, client_id: otherId, owner_id: ownerId, whatsapp_phone: TEST_PHONES.owner, source: "support" };

@@ -163,7 +163,7 @@ test("en escritorio, entra una cuenta nueva con un WhatsApp de EE. UU./Canadá (
 });
 
 const TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64");
-const DRAFT_KEY = "3bstays-publicar-borrador";
+const DRAFT_KEY = "3btico-publicar-borrador";
 
 test("en escritorio, publicar sin cuenta pide el WhatsApp en la ventana al llegar a las Fotos y sigue a la casa creada con lo escrito", async ({ page }) => {
   test.setTimeout(60_000);

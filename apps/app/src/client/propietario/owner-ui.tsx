@@ -78,15 +78,15 @@ export function PayNotice({ hb, today, title }: { hb: HouseBilling; today: strin
 
 // ---------- Avisos y piezas de Mis casas ----------
 
-/** Casa pausada o bloqueada por 3bstays (spec .scratch/admin-casas-acciones): el motivo que escribió el admin y, bloqueada,
- *  «Escribir a 3bstays» (WhatsApp de propietarios). La etiqueta ya va sobre la foto. `card`: la versión corta de Mis casas. */
+/** Casa pausada o bloqueada por 3btico (spec .scratch/admin-casas-acciones): el motivo que escribió el admin y, bloqueada,
+ *  «Escribir a 3btico» (WhatsApp de propietarios). La etiqueta ya va sobre la foto. `card`: la versión corta de Mis casas. */
 export function HoldNotice({ listing: l, card = false }: { listing: Listing; card?: boolean }) {
   const hold = l.adminHold;
   if (!hold) return null;
   const copy = HOLD_COPY[hold.kind];
   const write =
     hold.kind === "blocked" ? (
-      // Con 3bstays, no con el anfitrión: secundario con el icono de WhatsApp (D4), también en la tarjeta corta.
+      // Con 3btico, no con el anfitrión: secundario con el icono de WhatsApp (D4), también en la tarjeta corta.
       <ButtonLink
         variant="secondary"
         block
@@ -95,7 +95,7 @@ export function HoldNotice({ listing: l, card = false }: { listing: Listing; car
         target="_blank"
         rel="noopener"
       >
-        {OWNER_COPY.write3bstays}
+        {OWNER_COPY.write3btico}
       </ButtonLink>
     ) : null;
   if (card)

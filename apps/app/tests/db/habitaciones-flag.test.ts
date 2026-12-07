@@ -9,7 +9,7 @@ import { TEST_PHONES, serviceClient, signIn, sql } from "./local";
 import { HARNESS_FLAGS, postgrestHarness } from "./postgrest-harness";
 
 const ROOMS_OFF = { ...HARNESS_FLAGS, p_rooms: false };
-const MESSAGE = "Por ahora 3bstays publica solo alojamientos completos.";
+const MESSAGE = "Por ahora 3btico publica solo alojamientos completos.";
 const rooms = async (on: boolean) => expect((await serviceClient().rpc("set_feature_flags", on ? HARNESS_FLAGS : ROOMS_OFF)).error).toBeNull();
 const kindOf = (id: string) => sql(`select kind || '/' || status from public.listings where id = '${id}';`);
 

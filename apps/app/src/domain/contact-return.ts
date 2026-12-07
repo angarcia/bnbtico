@@ -4,15 +4,15 @@ import { safeNext } from "./account";
 import { isoParts } from "./dates";
 
 /** Personas del filtro de Explorar, en la pestaña: la hoja de contacto arranca con ellas (revisión UX A3). */
-export const PEOPLE_FILTER_KEY = "3bstays-personas";
+export const PEOPLE_FILTER_KEY = "3btico-personas";
 
 /** Fechas de la búsqueda de Explorar, en la pestaña: `{"llegada","salida"}` (el `{"desde"}` del modo mensual, que se fue el
  *  2026-11-02, ya no se entiende: la hoja arranca sin fechas). */
-export const DATES_FILTER_KEY = "3bstays-fechas";
+export const DATES_FILTER_KEY = "3btico-fechas";
 
 /** Noches de la búsqueda por duración (modo noches), en la pestaña: el mensaje de la hoja de contacto las dice si no se
  *  eligen fechas (diseño #59). */
-export const NIGHTS_FILTER_KEY = "3bstays-noches";
+export const NIGHTS_FILTER_KEY = "3btico-noches";
 
 /** Las noches guardadas por Explorar, de 1 a 90; si no, null. */
 export function readSearchNights(raw: string | null): number | null {
@@ -46,7 +46,7 @@ export function readSearchDates(raw: string | null, today: string): SearchDates 
 }
 
 /** Lo escrito en la hoja de una casa, en la pestaña (sessionStorage, 30 min). */
-export const contactDraftKey = (publicId: string) => `3bstays-contacto:${publicId}`;
+export const contactDraftKey = (publicId: string) => `3btico-contacto:${publicId}`;
 
 /** La ficha con la hoja abierta: adonde vuelve el cliente tras verificar su WhatsApp. */
 export const contactNext = (publicId: string) => `/casa/${publicId}?contacto=1`;

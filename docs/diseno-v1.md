@@ -1,5 +1,7 @@
 # Diseño visual de la v1 · «Sol y sal» (2026-10-20)
 
+> **Cambio de marca y dominio (2026-12-06):** el destino aprobado es 3btico.com, con pruebas.3btico.com, workers `3btico-*` y marca 3btico. Preparación y estado del corte: [guion vigente](../.scratch/dominio-3btico/guion.md). Las referencias fechadas a 3bstays describen el estado anterior. El diseño, los colores y las reglas del producto se conservan; el logo con texto nuevo está pendiente de selección.
+
 ## Identidad visual vigente · 2026-11-10
 
 Los logos y símbolos pasan a 3bstays según la decisión del 2026-11-10. Biblioteca: `design/logo/3bstays-2026-11-10/`. Terracota original #B44C30 y crema #FFFBF2; logo sin fondo y símbolo B abierto con asta alta en todos los iconos. La interfaz conserva sus colores funcionales.

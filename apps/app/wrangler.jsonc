@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "3bstays",
+  "name": "3btico",
   "main": "src/server/index.ts",
   "compatibility_date": "2026-10-01",
   "assets": {
@@ -25,7 +25,7 @@
   "vars": { "ENVIRONMENT": "local" },
   "env": {
     "refactor": {
-      "name": "3bstays-refactor",
+      "name": "3btico-refactor",
       "vars": {
         "ENVIRONMENT": "pruebas",
         "SUPABASE_URL": "https://bpxiggdzgzolcazaaboj.supabase.co",
@@ -34,7 +34,7 @@
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "ratelimits": [{ "name": "BEACON_LIMITER", "namespace_id": "3004", "simple": { "limit": 120, "period": 60 } }],
       "triggers": { "crons": [] },
-      "routes": [{ "pattern": "refactor.3bstays.com", "custom_domain": true }],
+      "routes": [{ "pattern": "refactor.3btico.com", "custom_domain": true }],
       "workers_dev": false,
       "preview_urls": false
     },
@@ -49,26 +49,26 @@
         // STRIPE_SECRET_KEY y STRIPE_WEBHOOK_SECRET (va aquí y no en el panel: cada despliegue reescribe las variables).
         "WHATSAPP_SENDER": "twilio",
         "PAYMENTS": "stripe",
-        "PUBLIC_ORIGIN": "https://pruebas.3bstays.com"
+        "PUBLIC_ORIGIN": "https://pruebas.3btico.com"
       },
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "ratelimits": [{ "name": "BEACON_LIMITER", "namespace_id": "3002", "simple": { "limit": 120, "period": 60 } }],
       "triggers": { "crons": ["17 * * * *", "17 */3 * * *"] },
       // Dominio de pruebas desde el cambio de marca (2026-11-11), protegido con Cloudflare Access.
-      "routes": [{ "pattern": "pruebas.3bstays.com", "custom_domain": true }],
+      "routes": [{ "pattern": "pruebas.3btico.com", "custom_domain": true }],
       "workers_dev": true,
       "preview_urls": true
     },
-    // 3bstays.com. Hasta el lanzamiento sirve SOLO la portada (LAUNCHED distinto de "true", src/domain/seo.ts
+    // 3btico.com. Hasta el lanzamiento sirve SOLO la portada (LAUNCHED distinto de "true", src/domain/seo.ts
     // landingOnly): por eso todas las peticiones pasan por el worker (run_worker_first: true), que deja salir la portada,
     // robots, sitemap y sus ficheros y responde 404 con la portada a todo lo demás. Al lanzar: LAUNCHED "true",
     // SUPABASE_URL del proyecto de producción y el mismo run_worker_first en lista que el nivel superior.
-    // Portada en 3bstays.com desde el 2026-11-11 (solo portada hasta el lanzamiento). www.3bstays.com no va aquí: se
-    // redirige a 3bstays.com con una regla de Cloudflare. Un dominio personalizado no convive con un registro DNS
+    // Portada en 3btico.com desde el 2026-11-11 (solo portada hasta el lanzamiento). www.3btico.com no va aquí: se
+    // redirige a 3btico.com con una regla de Cloudflare. Un dominio personalizado no convive con un registro DNS
     // existente para el mismo nombre.
     "production": {
       "vars": { "ENVIRONMENT": "production", "LAUNCHED": "false" },
-      "routes": [{ "pattern": "3bstays.com", "custom_domain": true }],
+      "routes": [{ "pattern": "3btico.com", "custom_domain": true }],
       // assets no se hereda por partes: si el entorno lo define, se repite entero.
       "assets": { "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": true },
       "version_metadata": { "binding": "CF_VERSION_METADATA" },

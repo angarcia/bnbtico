@@ -26,7 +26,7 @@ export const methodLine = ({ name, expiry }: { name: string; expiry: string }) =
 export const change = "Cambiar";
 export const noMethod = "Ninguno todavía";
 export const addLater = "Puede añadirlo cuando le avisemos.";
-export const methodNote = "Se guarda en la página segura de la pasarela de pago; en 3bstays nunca se escribe el número de la tarjeta. Ahora no se cobra nada.";
+export const methodNote = "Se guarda en la página segura de la pasarela de pago; en 3btico nunca se escribe el número de la tarjeta. Ahora no se cobra nada.";
 export const howTitle = "¿Cómo funciona el cobro?";
 export const howText = ({ fee }: { fee: string }) =>
   `Cuando aprobamos su casa, empieza su oferta gratuita (si le tocó plaza). Le avisamos por WhatsApp y aquí a los 90, 30 y 7 días y el último día. Si al terminar tiene un método de pago, la casa sigue activa por ${fee} al mes; si no, queda pendiente de pago y deja de mostrarse hasta que lo añada. Puede parar la suscripción de una casa cuando quiera (queda inactiva y no se cobra) y reactivarla después con el mismo enlace. Sin permanencia y sin comisiones por alquiler.`;

@@ -27,7 +27,7 @@ export function RecuperarScreen() {
         <h3>{ACCOUNT_COPY.noEmailTitle}</h3>
         <p className="small">{ACCOUNT_COPY.noEmailText}</p>
         <RouterButtonLink to="/ayuda" variant="secondary" size="xl" block icon={<WaIcon />}>
-          {ACCOUNT_COPY.writeTo3bstays}
+          {ACCOUNT_COPY.writeTo3btico}
         </RouterButtonLink>
       </Card>
     </>

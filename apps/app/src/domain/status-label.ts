@@ -30,10 +30,10 @@ export function statusLabel(status: ListingStatus): StatusLabel {
   return STATUS_TEXTS[status];
 }
 
-/** La retención del admin. `photo`: sobre la foto, en Mis casas («Pausada por 3bstays»); `row`: en una fila (la lista
+/** La retención del admin. `photo`: sobre la foto, en Mis casas («Pausada por 3btico»); `row`: en una fila (la lista
  *  «Casas» del admin y la suscripción), corta. */
 const HOLD: Record<"photo" | "row", Record<HoldKind, StatusLabel>> = {
-  photo: { paused: { text: "Pausada por 3bstays", tone: "review" }, blocked: { text: "Bloqueada por 3bstays", tone: "bad" } },
+  photo: { paused: { text: "Pausada por 3btico", tone: "review" }, blocked: { text: "Bloqueada por 3btico", tone: "bad" } },
   row: { paused: { text: "Pausada", tone: "review" }, blocked: { text: "Bloqueada", tone: "bad" } },
 };
 

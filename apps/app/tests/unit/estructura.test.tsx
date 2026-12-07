@@ -31,7 +31,7 @@ describe("domain/status-label: un solo texto por estado", () => {
   });
 
   it("la retención y la edición tienen su texto según dónde se lean", () => {
-    expect(holdLabel("paused", "photo")).toEqual({ text: "Pausada por 3bstays", tone: "review" });
+    expect(holdLabel("paused", "photo")).toEqual({ text: "Pausada por 3btico", tone: "review" });
     expect(holdLabel("blocked", "row")).toEqual({ text: "Bloqueada", tone: "bad" });
     expect(editStatusLabel("review", "card").text).toBe("Cambios en revisión");
     expect(editStatusLabel("review", "field").text).toBe("En revisión");

@@ -58,7 +58,7 @@ export function ownerDeleteContract(name: string, makeHarness: () => Promise<Sub
       expect(await h.adminActions(s.id)).toEqual([]);
     });
 
-    it("vale con cambios pedidos, pendiente de pago, inactiva, pausada por 3bstays y un borrador ya revisado", async () => {
+    it("vale con cambios pedidos, pendiente de pago, inactiva, pausada por 3btico y un borrador ya revisado", async () => {
       const changes = await h.seed({ status: "changes" });
       const reopened = await h.seed({ status: "reopened" });
       const due = await h.seed({ status: "active" });

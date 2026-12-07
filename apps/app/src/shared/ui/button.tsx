@@ -43,7 +43,7 @@ function buttonClass({ variant, size = "md", block = false, placement }: Look): 
   return `btn ${VARIANT[variant]}${SIZE[size]}${block ? " btn-block" : ""}${placement ? ` ${PLACEMENT[placement]}` : ""}`;
 }
 
-/** El icono de WhatsApp en su verde (`--wa-icon`), para los secundarios que abren WhatsApp con 3bstays (D4). */
+/** El icono de WhatsApp en su verde (`--wa-icon`), para los secundarios que abren WhatsApp con 3btico (D4). */
 export function WaIcon({ size = 20 }: { size?: number }) {
   return (
     <span className="wa-tint" aria-hidden="true">

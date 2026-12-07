@@ -1,7 +1,6 @@
-// Cambio de marca (2026-11-11): lo que la app guardaba en el teléfono con el nombre anterior (claves `bnbtico…` y la
-// base IndexedDB `bnbtico`) ya no se lee. Se borra una vez tras cargar para no dejar datos huérfanos. Retirar este
-// módulo cuando ya no queden teléfonos de prueba con la marca anterior.
-const LEGACY = /^bnbtico/;
+// Marcas anteriores: solo podemos limpiar datos del mismo origen. El dominio nuevo comienza con almacenamiento vacío.
+// Las cuentas y las casas de Supabase se conservan; el probador vuelve a entrar en el dominio nuevo.
+const LEGACY = /^(?:bnbtico|3bstays)/;
 
 type Stores = {
   localStorage?: Storage;
@@ -26,9 +25,11 @@ function clear(storage: Storage | undefined) {
 export function clearLegacyStorage(stores: Stores = globalThis as Stores) {
   clear(stores.localStorage);
   clear(stores.sessionStorage);
-  try {
-    stores.indexedDB?.deleteDatabase("bnbtico");
-  } catch {
-    // Sin IndexedDB: nada que borrar.
+  for (const name of ["bnbtico", "3bstays"]) {
+    try {
+      stores.indexedDB?.deleteDatabase(name);
+    } catch {
+      // Sin IndexedDB: nada que borrar.
+    }
   }
 }

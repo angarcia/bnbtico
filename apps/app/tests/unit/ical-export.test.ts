@@ -8,6 +8,12 @@ const snapshot = { id, nights: ["2026-11-10", "2026-11-09", "2026-11-09"] };
 const token = "a".repeat(64);
 
 describe("Exportación iCal · lector independiente RFC 5545", () => {
+  it("anuncia 3btico y conserva el UID histórico para no duplicar bloqueos al cambiar de dominio", () => {
+    const calendar = ICAL.Component.fromString(serializeManualCalendar({ id, nights: ["2026-11-09"] }, now));
+    expect(calendar.getFirstPropertyValue("prodid")).toBe("-//3btico//Calendario de disponibilidad//ES");
+    expect(new ICAL.Event(calendar.getFirstSubcomponent("vevent")!).uid).toBe(`3bstays-${id}-20261109@3bstays.com`);
+  });
+
   it("otro lector reconoce días completos, fin exclusivo, ocupación y dos UID únicos", () => {
     const calendar = ICAL.Component.fromString(serializeManualCalendar(snapshot, now));
     expect(calendar.name).toBe("vcalendar");
@@ -39,7 +45,7 @@ describe("Exportación iCal · lector independiente RFC 5545", () => {
     expect(new ICAL.Event(after.getFirstSubcomponent("vevent")!).startDate.toString()).toBe("2026-11-08");
   });
 
-  it("un calendario vacío sigue siendo válido para un lector distinto del importador de 3bstays", () => {
+  it("un calendario vacío sigue siendo válido para un lector distinto del importador de 3btico", () => {
     const calendar = ICAL.Component.fromString(serializeManualCalendar({ id, nights: [] }, now));
     expect(calendar.getAllSubcomponents("vevent")).toEqual([]);
     expect(calendar.getFirstPropertyValue("version")).toBe("2.0");

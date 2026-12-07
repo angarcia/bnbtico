@@ -4,7 +4,7 @@
 
 import { plural } from "../../../domain/plural";
 
-export const brand = ({ about }: { about: boolean }) => (about ? "Qué es 3bstays" : "3bstays, inicio");
+export const brand = ({ about }: { about: boolean }) => (about ? "Qué es 3btico" : "3btico, inicio");
 export const signIn = "Ingresar";
 export const inquiries = "Consultas";
 export const inquiriesFresh = ({ count }: { count: number }) => plural(count, { one: `Consultas, ${count} nueva`, other: `Consultas, ${count} nuevas` });

@@ -17,10 +17,10 @@ const NOW = Date.parse("2026-10-23T15:00:00Z");
 
 describe("borrador de la hoja guardado en la pestaña (30 min)", () => {
   it("clave por casa", () => {
-    expect(contactDraftKey("CT-1015")).toBe("3bstays-contacto:CT-1015");
+    expect(contactDraftKey("CT-1015")).toBe("3btico-contacto:CT-1015");
   });
 
-  // Las fechas ya no van en el borrador: son las de la pestaña (`3bstays-fechas`), que comparten Explorar, la ficha y la hoja
+  // Las fechas ya no van en el borrador: son las de la pestaña (`3btico-fechas`), que comparten Explorar, la ficha y la hoja
   // (ronda de Ana 2 nov, ticket 08).
   it("guarda personas, mensaje, si se editó y si la hoja estaba abierta; las fechas no", () => {
     const s = redraft(startDraft(TITLE), { type: "fields", patch: { arrival: "2026-12-20", departure: "2026-12-27", people: 4 } }, TITLE);
@@ -53,7 +53,7 @@ describe("borrador de la hoja guardado en la pestaña (30 min)", () => {
   // Hoja con «Número de noches» (opción B de Ana, 2026-11-17): las noches vuelven con el borrador, p. ej. tras Ingresar.
   it("guarda las noches y vuelven con el mensaje que las dice; un borrador sin ellas vuelve sin noches", () => {
     const s = redraft(startDraft(TITLE), { type: "fields", patch: { nights: 4, people: 2 } }, TITLE);
-    expect(s.message).toBe("Hola, vi Casa Manzanillo en 3bstays y me interesa. ¿Está disponible para 4 noches y 2 personas? Gracias.");
+    expect(s.message).toBe("Hola, vi Casa Manzanillo en 3btico y me interesa. ¿Está disponible para 4 noches y 2 personas? Gracias.");
     const back = restoreContactDraft(storeContactDraft(s, true, NOW), TITLE, NOW)!;
     expect(back.state).toEqual(s);
     const old = JSON.stringify({ people: 2, message: "x", edited: false, open: true, savedAt: NOW });

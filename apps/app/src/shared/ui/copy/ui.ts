@@ -9,5 +9,5 @@ export const less = ({ unit }: { unit: StepperUnit }) => `${unitName(unit)} meno
 export const more = ({ unit }: { unit: StepperUnit }) => `${unitName(unit)} más`;
 export const retry = "Reintentar";
 export const loadError = "No pudimos cargar las casas. Revise su conexión e inténtelo de nuevo.";
-export const logo = "3bstays";
+export const logo = "3btico";
 export const mainNav = "Navegación principal";

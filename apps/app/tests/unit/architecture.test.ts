@@ -34,7 +34,7 @@ const SCREENS = new Set([
   "client/explorar/explorar.tsx",
   "client/explorar/favoritos.tsx",
   "client/explorar/filtros.tsx",
-  "client/explorar/que-es-3bstays.tsx",
+  "client/explorar/que-es-3btico.tsx",
   "client/propietario/actividad.tsx",
   "client/propietario/asistir.tsx",
   "client/propietario/calendario/airbnb.tsx",

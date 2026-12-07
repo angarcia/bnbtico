@@ -21,7 +21,7 @@ Desde el 2026-11-17, para que Airbnb no nos bloquee, la base (`airbnb_manual_gat
 
 El intervalo forma parte del despliegue: el cron de Cloudflare es configuración del Worker. Para cambiarlo:
 
-1. En GitHub → Settings → Secrets and variables → Actions → Variables, ponga `AIRBNB_SYNC_MINUTES_PRUEBAS` (pruebas.3bstays.com) o `AIRBNB_SYNC_MINUTES_PRODUCCION` (3bstays.com). Valores: 5, 10, 15, 30, 60, 120, 180, 240, 360, 720 o 1440 minutos. En pruebas, de 5 a 1440; en producción, de 60 a 1440. Vacía o sin crear: 180.
+1. En GitHub → Settings → Secrets and variables → Actions → Variables, ponga `AIRBNB_SYNC_MINUTES_PRUEBAS` (pruebas.3btico.com) o `AIRBNB_SYNC_MINUTES_PRODUCCION` (3btico.com). Valores: 5, 10, 15, 30, 60, 120, 180, 240, 360, 720 o 1440 minutos. En pruebas, de 5 a 1440; en producción, de 60 a 1440. Vacía o sin crear: 180.
 2. Abra la última ejecución de `app` en `develop` (o en `main` para producción), entre en el trabajo `deploy` y pulse «Re-run this job». Tarda unos 2 minutos, sin repetir las pruebas, y lee el valor nuevo. Solo vale si no hay un commit más reciente; si lo hay, el siguiente push ya lo recoge.
 3. En el paso «Intervalo de Airbnb» del registro sale «Airbnb cada N minutos: <cron>». Un valor fuera de la lista o del rango hace fallar ese paso, con un mensaje que nombra la variable, y no se publica nada.
 4. En Workers Logs, los eventos `airbnb_cycle` llegan con el ritmo nuevo desde el siguiente ciclo.

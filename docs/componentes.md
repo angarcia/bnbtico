@@ -53,7 +53,7 @@ pantallas no escriben sus clases ni redefinen su aspecto, y no llevan `className
 
 - `primary`: la principal (verde tonal). `secondary`: «Cancelar», «Ahora no», siempre con contorno (D3). `danger`: todo lo
   destructivo, en terracota, también en el admin (D2). `pay`: **solo** dinero (lo vigila `tests/unit/ocre.test.ts`).
-  `whatsapp`: **solo** hablar con el anfitrión; para escribir a 3bstays, `secondary` con `icon={<WaIcon />}` (D4).
+  `whatsapp`: **solo** hablar con el anfitrión; para escribir a 3btico, `secondary` con `icon={<WaIcon />}` (D4).
 
 ```tsx
 <Button variant="primary" size="lg" type="submit" pending={saving}>{saving ? "Guardando…" : "Guardar cambios"}</Button>
@@ -164,7 +164,7 @@ de 18 px; nunca menos de 16).
   estado en toda la app, también en «Casas» del admin), `holdLabel(kind, "photo" | "row")`, `editStatusLabel(status, "card" |
   "field")`, `cardLabel(l, edit)` (`domain/navigation.ts`) o `houseLabel(h)` (`domain/admin-houses.ts`); lo que no es un estado
   va como `{ text, tone }`. `placement`: `row` (por defecto), `photo` (sobre la foto), `field` (la fila de un dato). Los textos
-  largo y corto se mantienen: «Pausada por 3bstays» sobre la foto, «Pausada» en las filas.
+  largo y corto se mantienen: «Pausada por 3btico» sobre la foto, «Pausada» en las filas.
 - **`CountBadge n placement`**: el único contador (`tab`, `house`, `filters`). Con `n <= 0` no pinta nada.
 - **`Notice tone`**: `info`, `solid`, `sun` (dinero), `review`, `error` (siempre `role="alert"`); `announce` pone
   `role="status"`; `small`, `layout`, `inline`, `action`.

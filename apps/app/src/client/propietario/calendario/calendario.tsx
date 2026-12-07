@@ -143,7 +143,7 @@ export function Calendar({ listing: l, userId, month, houseControl }: {
     return null;
   }
 
-  // Una casa bloqueada por 3bstays se ve, no se edita.
+  // Una casa bloqueada por 3btico se ve, no se edita.
   const blocked = isBlocked(l) && !port.admin;
   const editable = !closed && !blocked && query.data !== undefined;
   const hasSpecial = sel.days.some((d) => effectiveDay(days, base, d).special);

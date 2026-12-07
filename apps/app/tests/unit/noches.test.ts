@@ -77,12 +77,12 @@ describe("total orientativo por duración", () => {
 
 describe("mensaje de WhatsApp con noches", () => {
   it("sin fechas, dice las noches y las personas", () => {
-    expect(composeInquiryMessage("Casa Almendro", { nights: 4, people: 2 })).toBe("Hola, vi Casa Almendro en 3bstays y me interesa. ¿Está disponible para 4 noches y 2 personas? Gracias.");
-    expect(composeInquiryMessage("Casa Almendro", { nights: 1 })).toBe("Hola, vi Casa Almendro en 3bstays y me interesa. ¿Está disponible para 1 noche? Gracias.");
+    expect(composeInquiryMessage("Casa Almendro", { nights: 4, people: 2 })).toBe("Hola, vi Casa Almendro en 3btico y me interesa. ¿Está disponible para 4 noches y 2 personas? Gracias.");
+    expect(composeInquiryMessage("Casa Almendro", { nights: 1 })).toBe("Hola, vi Casa Almendro en 3btico y me interesa. ¿Está disponible para 1 noche? Gracias.");
   });
   it("si elige fechas, mandan las fechas", () => {
     expect(composeInquiryMessage("Casa Almendro", { nights: 4, arrival: "2026-12-20", departure: "2026-12-23", people: 2 })).toBe(
-      "Hola, vi Casa Almendro en 3bstays y me interesa. ¿Está disponible del 20 al 23 de diciembre para 2 personas? Gracias.",
+      "Hola, vi Casa Almendro en 3btico y me interesa. ¿Está disponible del 20 al 23 de diciembre para 2 personas? Gracias.",
     );
   });
   it("la hoja arranca con las noches de Explorar y las conserva al cambiar las personas", () => {

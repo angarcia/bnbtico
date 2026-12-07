@@ -19,5 +19,5 @@ export const parking = ({ paid }: { paid: boolean }) => (paid ? "Parqueo de pago
 export const approxArea = "Zona aproximada";
 export const fxHint = ({ rate, day }: { rate: string; day: string }) => `Orientativo: ≈ ${rate} por US$1, tipo de referencia del ${day}`;
 export const publishedBy = <T,>({ owner, verified }: { owner: T; verified: boolean }) =>
-    ["Publicada por ", owner, `${verified ? " · WhatsApp verificado" : ""}. Sin comisiones: fechas, precio y pago los acuerda directamente con el anfitrión. 3bstays no procesa pagos.`] as const;
+    ["Publicada por ", owner, `${verified ? " · WhatsApp verificado" : ""}. Sin comisiones: fechas, precio y pago los acuerda directamente con el anfitrión. 3btico no procesa pagos.`] as const;
 export const priceNote = "Precios orientativos: el precio final lo acuerda con el anfitrión.";

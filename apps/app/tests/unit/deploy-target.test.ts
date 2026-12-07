@@ -9,7 +9,7 @@ const script = fileURLToPath(new URL("../../scripts/deploy-target.mjs", import.m
 const workflow = readFileSync(new URL("../../../../.github/workflows/app.yml", import.meta.url), "utf8");
 const temporary: string[] = [];
 const fixture = () => {
-  const dir = mkdtempSync(join(tmpdir(), "3bstays-deploy-test-"));
+  const dir = mkdtempSync(join(tmpdir(), "3btico-deploy-test-"));
   temporary.push(dir);
   return dir;
 };
@@ -22,12 +22,12 @@ const step = (name: string) => {
 };
 
 describe("destino de despliegue", () => {
-  function select(eventName: string, ref: string, head = "", base = "", repo = "3bstays/app") {
+  function select(eventName: string, ref: string, head = "", base = "", repo = "3btico/app") {
     const dir = fixture();
     const event = join(dir, "event.json");
     const output = join(dir, "output");
     writeFileSync(event, JSON.stringify({ pull_request: { head: { ref: head, repo: { full_name: repo } }, base: { ref: base } } }));
-    const result = run(["select"], { GITHUB_EVENT_NAME: eventName, GITHUB_REF: ref, GITHUB_REPOSITORY: "3bstays/app", GITHUB_EVENT_PATH: event, GITHUB_OUTPUT: output });
+    const result = run(["select"], { GITHUB_EVENT_NAME: eventName, GITHUB_REF: ref, GITHUB_REPOSITORY: "3btico/app", GITHUB_EVENT_PATH: event, GITHUB_OUTPUT: output });
     expect(result.status, result.stderr).toBe(0);
     return Object.fromEntries(readFileSync(output, "utf8").trim().split("\n").map((line) => line.split("=")));
   }
@@ -110,20 +110,20 @@ describe("destino de despliegue", () => {
 describe("validación de la configuración generada y secretos", () => {
   const configs = {
     refactor: {
-      name: "3bstays-refactor", targetEnvironment: "refactor",
-      routes: [{ pattern: "refactor.3bstays.com", custom_domain: true }],
+      name: "3btico-refactor", targetEnvironment: "refactor",
+      routes: [{ pattern: "refactor.3btico.com", custom_domain: true }],
       workers_dev: false, preview_urls: false, triggers: { crons: [] },
       vars: { ENVIRONMENT: "pruebas", SUPABASE_URL: "https://bpxiggdzgzolcazaaboj.supabase.co", LISTING_CACHE: "no-store" },
     },
     pruebas: {
-      name: "3bstays-pruebas", targetEnvironment: "pruebas",
-      routes: [{ pattern: "pruebas.3bstays.com", custom_domain: true }],
+      name: "3btico-pruebas", targetEnvironment: "pruebas",
+      routes: [{ pattern: "pruebas.3btico.com", custom_domain: true }],
       workers_dev: true, preview_urls: true, triggers: { crons: ["17 * * * *", "17 */3 * * *"] },
       vars: { ENVIRONMENT: "pruebas" },
     },
     production: {
-      name: "3bstays-production", targetEnvironment: "production",
-      routes: [{ pattern: "3bstays.com", custom_domain: true }],
+      name: "3btico-production", targetEnvironment: "production",
+      routes: [{ pattern: "3btico.com", custom_domain: true }],
       workers_dev: false, preview_urls: false, triggers: { crons: ["17 * * * *", "17 */3 * * *"] },
       vars: { ENVIRONMENT: "production", LAUNCHED: "false" },
     },
@@ -140,9 +140,19 @@ describe("validación de la configuración generada y secretos", () => {
   });
 
   it.each([
-    { name: "3bstays-pruebas" },
+    ["pruebas", "pruebas.3bstays.com"],
+    ["production", "3bstays.com"],
+    ["refactor", "refactor.3bstays.com"],
+  ] as const)("rechaza el dominio anterior en %s", (target, pattern) => {
+    const result = validate(target, { ...configs[target], routes: [{ pattern, custom_domain: true }] });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("Configuración de destino incorrecta: routes.");
+  });
+
+  it.each([
+    { name: "3btico-pruebas" },
     { targetEnvironment: "pruebas" },
-    { routes: [{ pattern: "pruebas.3bstays.com", custom_domain: true }] },
+    { routes: [{ pattern: "pruebas.3btico.com", custom_domain: true }] },
     { routes: [] },
     { workers_dev: true },
     { preview_urls: true },
@@ -163,13 +173,13 @@ describe("validación de la configuración generada y secretos", () => {
     expect(run(["validate", join(fixture(), "ausente")], { DEPLOY_ENV: "refactor" }).status).not.toBe(0);
   });
 
-  // Portada en 3bstays.com (decisión 2026-11-11): producción solo con su dominio, ni otro ni ninguno.
-  it("producción solo con la ruta 3bstays.com", () => {
+  // Portada en 3btico.com (decisión 2026-11-11): producción solo con su dominio, ni otro ni ninguno.
+  it("producción solo con la ruta 3btico.com", () => {
     expect(validate("production", configs.production).status).toBe(0);
     const { routes: _sinRuta, ...sinRuta } = configs.production;
     expect(validate("production", sinRuta).status).not.toBe(0);
-    expect(validate("production", { ...configs.production, routes: [{ pattern: "pruebas.3bstays.com", custom_domain: true }] }).status).not.toBe(0);
-    expect(validate("production", { ...configs.production, routes: [{ pattern: "3bstays.com", custom_domain: true }, { pattern: "otro.com", custom_domain: true }] }).status).not.toBe(0);
+    expect(validate("production", { ...configs.production, routes: [{ pattern: "pruebas.3btico.com", custom_domain: true }] }).status).not.toBe(0);
+    expect(validate("production", { ...configs.production, routes: [{ pattern: "3btico.com", custom_domain: true }, { pattern: "otro.com", custom_domain: true }] }).status).not.toBe(0);
   });
 
   it("escribe solo anon aunque existan otros secretos, sin imprimir valores", () => {
@@ -207,7 +217,7 @@ describe("workflow · aislamiento y puertas", () => {
     expect(step("Desplegar")).toContain("if: steps.target.outputs.publish == 'deploy' && steps.target-check.outcome == 'success'");
     expect(step("Versión de vista previa")).toContain("if: steps.target.outputs.publish == 'preview' && steps.target-check.outcome == 'success'");
     for (const name of ["Desplegar", "Versión de vista previa"]) {
-      expect(step(name)).toContain("--config dist/3bstays/wrangler.json");
+      expect(step(name)).toContain("--config dist/3btico/wrangler.json");
       expect(step(name)).not.toContain("always()");
     }
   });
@@ -236,7 +246,7 @@ describe("workflow · aislamiento y puertas", () => {
     expect(check).toContain("id: target-check");
     expect(check).toContain("if: steps.target.outputs.build == 'true'");
     expect(check).toContain("DEPLOY_ENV: ${{ steps.target.outputs.environment }}");
-    expect(check).toContain("node scripts/deploy-target.mjs validate dist/3bstays/wrangler.json");
+    expect(check).toContain("node scripts/deploy-target.mjs validate dist/3btico/wrangler.json");
     for (const name of ["Tipos", "Pruebas unitarias", "Tipos de la base al día con las migraciones", "Pruebas de base (contrato contra PostgREST)", "Ficha real, hidratación y shell (Pixel 7)", "Puerta de Lighthouse (LCP ficha < 2,0 s, shell instalado < 2,5 s)", "Puerta de tamaño (zona privada < 160 KB gz)"]) {
       expect(step(name)).not.toMatch(/if:|continue-on-error/);
       expect(workflow.indexOf(`- name: ${name}\n`)).toBeLessThan(workflow.indexOf("- name: Desplegar\n"));
@@ -250,9 +260,9 @@ describe("workflow · aislamiento y puertas", () => {
 
 describe("intervalo de Airbnb al desplegar (2026-11-17)", () => {
   const base = {
-    pruebas: { name: "3bstays-pruebas", targetEnvironment: "pruebas", routes: [{ pattern: "pruebas.3bstays.com", custom_domain: true }], workers_dev: true, preview_urls: true, triggers: { crons: ["17 * * * *", "17 */3 * * *"] }, vars: { ENVIRONMENT: "pruebas" } },
-    production: { name: "3bstays-production", targetEnvironment: "production", routes: [{ pattern: "3bstays.com", custom_domain: true }], workers_dev: false, preview_urls: false, triggers: { crons: ["17 * * * *", "17 */3 * * *"] }, vars: { ENVIRONMENT: "production", LAUNCHED: "false" } },
-    refactor: { name: "3bstays-refactor", targetEnvironment: "refactor", routes: [{ pattern: "refactor.3bstays.com", custom_domain: true }], workers_dev: false, preview_urls: false, triggers: { crons: [] }, vars: { ENVIRONMENT: "pruebas", SUPABASE_URL: "https://bpxiggdzgzolcazaaboj.supabase.co", LISTING_CACHE: "no-store" } },
+    pruebas: { name: "3btico-pruebas", targetEnvironment: "pruebas", routes: [{ pattern: "pruebas.3btico.com", custom_domain: true }], workers_dev: true, preview_urls: true, triggers: { crons: ["17 * * * *", "17 */3 * * *"] }, vars: { ENVIRONMENT: "pruebas" } },
+    production: { name: "3btico-production", targetEnvironment: "production", routes: [{ pattern: "3btico.com", custom_domain: true }], workers_dev: false, preview_urls: false, triggers: { crons: ["17 * * * *", "17 */3 * * *"] }, vars: { ENVIRONMENT: "production", LAUNCHED: "false" } },
+    refactor: { name: "3btico-refactor", targetEnvironment: "refactor", routes: [{ pattern: "refactor.3btico.com", custom_domain: true }], workers_dev: false, preview_urls: false, triggers: { crons: [] }, vars: { ENVIRONMENT: "pruebas", SUPABASE_URL: "https://bpxiggdzgzolcazaaboj.supabase.co", LISTING_CACHE: "no-store" } },
   };
   function schedule(target: keyof typeof base, minutes?: string) {
     const file = join(fixture(), "wrangler.json");

@@ -7,7 +7,7 @@ import { plural } from "../../../domain/plural";
 
 // Común
 export const adminTag = "Admin";
-export const notAdminTitle = "Esta sección es solo para el equipo de 3bstays";
+export const notAdminTitle = "Esta sección es solo para el equipo de 3btico";
 export const notAdminText = "Si busca una casa, vuelva a Explorar.";
 export const explore = "Ir a Explorar";
 export const notify = ({ name }: { name: string }) => `Avisar a ${name || "el anfitrión"} por WhatsApp`;
@@ -67,7 +67,7 @@ export const loadingAccount = "Cargando su cuenta";
 export const codeHeading = ({ enrol }: { enrol: boolean }) => (enrol ? "Vincule su app de autenticación" : "Confirme que es usted");
 export const enrolText =
   "Para revisar anuncios le pedimos un segundo código. Escanee este código QR con su app de autenticación (Google Authenticator, 1Password u otra) y escriba abajo el código de 6 dígitos que le muestre.";
-export const codeText = "Abra su app de autenticación y escriba el código de 6 dígitos de 3bstays.";
+export const codeText = "Abra su app de autenticación y escriba el código de 6 dígitos de 3btico.";
 export const qrAlt = "Código QR para su app de autenticación";
 export const cantScan = "¿No puede escanearlo? Escriba esta clave en la app:";
 export const secretLabel = "Clave para la app de autenticación";
@@ -120,7 +120,7 @@ export const tabRejected = "Rechazados";
 export const pauseTitle = "Pausar casa";
 export const pauseBody = "Sale de Explorar y su enlace deja de funcionar. El anfitrión la sigue viendo y editando, con el motivo; usted la reanuda cuando todo esté en orden. La suscripción no cambia.";
 export const blockTitle = "Bloquear casa";
-export const blockBody = "Igual para el público. El anfitrión verá el motivo y «Escribir a 3bstays», no podrá editarla ni reactivarla y su suscripción se para: sin cobro ni avisos mientras esté bloqueada.";
+export const blockBody = "Igual para el público. El anfitrión verá el motivo y «Escribir a 3btico», no podrá editarla ni reactivarla y su suscripción se para: sin cobro ni avisos mientras esté bloqueada.";
 export const deleteTitle = "Eliminar casa";
 export const deleteBody = "Desaparece para todos, también para el anfitrión y de los favoritos de los clientes. Los datos, fotos y consultas quedan guardados, ocultos. No hay «deshacer» en la app.";
 export const reasonForHost = "Motivo (lo verá el anfitrión)";

@@ -7,7 +7,7 @@ export const OWNER_DELETE_MESSAGES = {
   notFound: "No encontramos ese anuncio.",
   inReview: "Esta casa está en revisión. Espere nuestra respuesta o escríbanos por WhatsApp si quiere retirarla.",
   draft: "Este borrador no se elimina: descártelo con «Descartar borrador».",
-  blocked: "Esta casa está bloqueada por 3bstays. Escríbanos por WhatsApp.",
+  blocked: "Esta casa está bloqueada por 3btico. Escríbanos por WhatsApp.",
 } as const;
 
 /** Por qué el anfitrión no puede eliminar una casa suya (null si puede). En revisión espera la decisión; una bloqueada no

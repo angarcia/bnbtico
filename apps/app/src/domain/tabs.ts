@@ -1,7 +1,7 @@
 // Reglas puras de la barra inferior y de la zona del propietario (parte de domain/navigation.ts, que las reexporta). En
 // un módulo propio porque van en el JS inicial: sin dependencias.
 export type TabPath =
-  | "/que-es-3bstays"
+  | "/que-es-3btico"
   | "/explorar"
   | "/favoritos"
   | "/propietario/casas"
@@ -27,7 +27,7 @@ export const MAX_TABS = 5;
 // propietario deja Favoritos dentro de Cuenta para no pasar de cinco. Actividad se llama «Consultas» (C1; misma ruta).
 const ACCOUNT_TAB = { to: "/cuenta", label: "Cuenta", icon: "user", exact: false } as const satisfies Tab;
 const SIGN_IN_TAB = { ...ACCOUNT_TAB, label: "Ingresar" } as const satisfies Tab;
-const ABOUT_TAB = { to: "/que-es-3bstays", label: "3Btico", icon: "brand", exact: true } as const satisfies Tab;
+const ABOUT_TAB = { to: "/que-es-3btico", label: "3Btico", icon: "brand", exact: true } as const satisfies Tab;
 
 const CLIENT_TABS = [
   { to: "/explorar", label: "Explorar", icon: "search", exact: false },

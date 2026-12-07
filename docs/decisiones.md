@@ -1,3 +1,15 @@
+## 2026-12-06 · Cambio completo de marca y dominio a 3btico (Ana)
+
+Ana confirma que compraron `3btico.com` en GoDaddy y aprueba cambiar tanto el dominio como la marca y los identificadores internos, siguiendo la secuencia del cambio anterior. Destinos preparados: `pruebas.3btico.com`, `refactor.3btico.com` y `3btico.com`; workers `3btico-pruebas`, `3btico-refactor` y `3btico-production`. Producción conserva solo la portada (`LAUNCHED=false`); la migración no abre la app al público.
+
+Se actualizan textos, SEO, manifest, ruta `/que-es-3btico` (la anterior redirige), claves del teléfono, nombre del build, correo técnico de admins, nombres de los trabajos diarios y secreto del reloj. Las funciones SQL se copian desde su última definición en una migración nueva, conservando firmas y permisos. Se mantienen cuentas, casas, teléfonos y factores TOTP. El dominio nuevo tiene almacenamiento propio: hace falta volver a entrar; favoritos anónimos y borradores locales no viajan entre dominios.
+
+Excepciones de compatibilidad: se conservan la clave de idempotencia de clientes de Stripe `3bstays-customer-*`, los UID de eventos iCal y el candado `3bstays.promo_slot`. Motivo: un cambio de marca no debe duplicar clientes de pago, recrear bloqueos importados ni dividir la exclusión mutua de transacciones en curso. No son textos de marca para la interfaz. Se mantienen también el proyecto Supabase `bnbtico-pruebas`, el `project_id` local y el bucket de copias `bnbtico-copias`. El futuro proyecto de producción pasa a llamarse `3btico-prod`.
+
+La aplicación principal de Cloudflare Access será independiente para el dominio nuevo, conservando Emails; solo las excepciones Bypass se comparten. Antes del despliegue se retiran los cron triggers del worker antiguo para no duplicar trabajos ni superar la cuota de la cuenta; se conserva su configuración para volver atrás. La purga en Vault y Stripe se cambian después de comprobar el destino nuevo. La limpieza y redirección de dominios anteriores se revisan después: no se ejecutan por esta decisión.
+
+El logotipo con texto 3btico queda pendiente de que Ana identifique el archivo; no se elige una propuesta por iniciativa del agente. Preparación local y comprobaciones por realizar: [guion del cambio](../.scratch/dominio-3btico/guion.md). Esta entrada no acredita migraciones aplicadas, pruebas pasadas ni despliegues realizados.
+
 ## 2026-11-25 · Escritorio: barra sobre el mapa, Ayuda e Ingresar en ventana, Cuenta sin casas en su columna
 
 Se echan en falta cuatro ajustes de escritorio que se habían acordado y no estaban en el código: no aparecen en ningún commit, rama, stash ni sesión de este Mac (se buscaron todos los merges desde el 10 de noviembre: ninguno pisó cambios de `develop`), así que se rehacen aquí.

@@ -42,7 +42,7 @@ export function noticeFor(
   return null;
 }
 
-/** Una sola etiqueta sobre la foto. Prioridad: 3bstays (Pausada, Bloqueada) > pago (Pendiente de pago, Inactiva) > edición > Pausada (por el anfitrión, «Pausar la casa») > estado. */
+/** Una sola etiqueta sobre la foto. Prioridad: 3btico (Pausada, Bloqueada) > pago (Pendiente de pago, Inactiva) > edición > Pausada (por el anfitrión, «Pausar la casa») > estado. */
 export function cardLabel(l: Pick<Listing, "status" | "available" | "reopenAt"> & { adminHold?: Listing["adminHold"] }, edit: Pick<ListingEdit, "status"> | null = null): StatusLabel {
   if (l.adminHold) return holdLabel(l.adminHold.kind, "photo");
   if (l.status === "payment_due" || l.status === "inactive") return statusLabel(l.status);

@@ -17,7 +17,7 @@ export function useUserId(): string {
 
 export const AdminBadge = () => <StatusTag label={{ text: ADMIN_COPY.adminTag, tone: "admin" }} />;
 
-/** Solo el equipo de 3bstays: un usuario sin is_admin no ve la zona aunque tenga el segundo factor. */
+/** Solo el equipo de 3btico: un usuario sin is_admin no ve la zona aunque tenga el segundo factor. */
 export function useIsAdmin(): boolean | null {
   const userId = useUserId();
   const account = useQuery({ ...accountQuery(userId), enabled: !!userId });
@@ -34,10 +34,10 @@ export function NotAdmin() {
   );
 }
 
-/** «Avisar a <nombre> por WhatsApp»: abre wa.me con el aviso escrito; 3bstays no manda nada solo. */
+/** «Avisar a <nombre> por WhatsApp»: abre wa.me con el aviso escrito; 3btico no manda nada solo. */
 export function NoticeLink({ href, name }: { href: string; name: string }) {
   return (
-    // Lo manda 3bstays, no es hablar con el anfitrión desde la ficha: secundario con el icono de WhatsApp (D4).
+    // Lo manda 3btico, no es hablar con el anfitrión desde la ficha: secundario con el icono de WhatsApp (D4).
     <ButtonLink variant="secondary" size="xl" block icon={<WaIcon />} href={href} target="_blank" rel="noopener" data-testid="notice-link">
       {ADMIN_COPY.notify({ name })}
     </ButtonLink>

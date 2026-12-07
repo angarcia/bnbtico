@@ -8,7 +8,7 @@ export const activates = "Su calendario se activa cuando envíe su casa a revisi
 export const continuePublishing = "Seguir publicando";
 export const publish = "Publicar casa";
 export const actions = "Acciones del calendario";
-export const blocked = "Casa bloqueada por 3bstays: el calendario es de solo lectura.";
+export const blocked = "Casa bloqueada por 3btico: el calendario es de solo lectura.";
 export const hint = ({ desktop }: { desktop: boolean }) => (desktop ? "Pulse los días para editarlos" : "Toque los días para editarlos");
 export const mark = "Marcar una reserva";
 export const pause = "Pausar la casa";

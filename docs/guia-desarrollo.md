@@ -1,4 +1,4 @@
-# Guía de desarrollo de 3bstays (entrada para agentes)
+# Guía de desarrollo de 3btico (entrada para agentes)
 
 **Revisión documentada:** rama `develop`, commit `8843636` (2026-11-25). Las rutas, símbolos y scripts citados se comprobaron
 contra ese árbol leyendo los archivos; esa comprobación no ejecuta pruebas. Lo que no se pudo comprobar está marcado **(sin
@@ -158,12 +158,12 @@ pendiente, con prioridad baja.
 | Copias | `backup.yml` (diaria) | [`copias-de-seguridad.md`](copias-de-seguridad.md) |
 
 **CI/CD (`.github/workflows/app.yml`):** trabajos `plan`, `quality`, `integration`, `report` y `deploy`. `develop` despliega a
-`pruebas.3bstays.com` (protegida con Cloudflare Access) y `main` a 3bstays.com (aún sin rutas). El deploy va detrás de las
+`pruebas.3btico.com` (protegida con Cloudflare Access) y `main` a 3btico.com (solo portada hasta el lanzamiento). El deploy va detrás de las
 pruebas y de Lighthouse, y solo publica si su commit sigue siendo la cabeza de la rama: empujar otra vez a `develop` con la CI
 anterior en marcha hace fallar ese deploy.
 
-**Restricciones de acceso:** las comprobaciones en `pruebas.3bstays.com` las hace Daniel; las herramientas no acceden a ese
-dominio ni a 3bstays.com. **La CI no aplica migraciones:** una migración se aplica en `bnbtico-pruebas` con
+**Restricciones de acceso:** las comprobaciones en `pruebas.3btico.com` las hace Daniel; las herramientas no acceden a ese
+dominio ni a 3btico.com. **La CI no aplica migraciones:** una migración se aplica en `bnbtico-pruebas` con
 `pnpm exec supabase db push` (mirando la salida) **antes** de empujar el código que la necesita. El corte de infraestructura
 ([`corte-fase-r.md`](corte-fase-r.md)) exige autorización separada.
 
@@ -264,7 +264,7 @@ de convenciones):
 | Estado | Qué |
 |---|---|
 | **Implementado** | Fase R client-first (app, worker, PostgREST), publicación y edición dato a dato, revisión de admin con TOTP, suscripción con pagos en modo de prueba y avisos, calendarios de Airbnb (#5–#8), las cinco flags, buckets de fotos (#69), descripción sin mínimo (#94), acciones sobre la foto (#95, #92). |
-| **Aprobado, pendiente** | Proyecto de producción `3bstays-prod` y lo de [`antes-de-produccion.md`](antes-de-produccion.md); corte de infraestructura ([`corte-fase-r.md`](corte-fase-r.md)); regla de `externalCalendars` en la base (#63). |
+| **Aprobado, pendiente** | Proyecto de producción `3btico-prod` y lo de [`antes-de-produccion.md`](antes-de-produccion.md); corte de infraestructura ([`corte-fase-r.md`](corte-fase-r.md)); regla de `externalCalendars` en la base (#63). |
 | **Fuera de la v1** | Veriff (v1.1), cobro real con pasarela local, app en tiendas, valoraciones de clientes. |
 | **(sin verificar)** | El rediseño de Explorar acordado el 2026-11-03 (cabecera flotante, tarjeta a sangre 3:2) figuraba como pendiente en las notas de Cloud; contrastar con `decisiones.md` antes de darlo por hecho o por pendiente. |
 
