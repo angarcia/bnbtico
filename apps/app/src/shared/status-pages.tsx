@@ -21,7 +21,7 @@ function StatusPage({ title, children, actions }: { title: string; children: Rea
           </IconButtonLink>
           <div className="top">
             <a href="/explorar" aria-label={TOP_BAR_COPY.home}>
-              <img className="logo" src="/logo-horizontal.png" alt={TOP_BAR_COPY.logo} width={109} height={38} />
+              <img className="logo" src="/assets/logo.svg" alt={TOP_BAR_COPY.logo} width={109} height={38} />
             </a>
           </div>
         </header>
