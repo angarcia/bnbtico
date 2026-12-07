@@ -1,3 +1,7 @@
+## 2026-12-06 · Logo provisional de 3btico y conservación de las propuestas (Ana)
+
+Ana elige «de momento» la opción 11 de la [comparativa de logos](../design/logo/3btico/comparativa-logos.svg), correspondiente a `design/logo/propuestas/nombre-3btico-2026-11-12/3btico-junto-b-reforzada.svg`. Es una selección provisional, no una aprobación definitiva de toda la identidad. Pide conservar también el resto de logos en un commit para que no se pierdan: se copian los originales locales con sus variantes, vistas y comparativas, sin modificarlos. Procedencia e inventario en [design/logo/3btico/README.md](../design/logo/3btico/README.md). La sustitución de los recursos de la app queda pendiente de ejecución.
+
 ## 2026-12-06 · Cambio completo de marca y dominio a 3btico (Ana)
 
 Ana confirma que compraron `3btico.com` en GoDaddy y aprueba cambiar tanto el dominio como la marca y los identificadores internos, siguiendo la secuencia del cambio anterior. Destinos preparados: `pruebas.3btico.com`, `refactor.3btico.com` y `3btico.com`; workers `3btico-pruebas`, `3btico-refactor` y `3btico-production`. Producción conserva solo la portada (`LAUNCHED=false`); la migración no abre la app al público.
